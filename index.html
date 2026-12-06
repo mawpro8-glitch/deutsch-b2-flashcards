@@ -44,6 +44,7 @@ h1{font-size:clamp(25px,5vw,38px);margin:4px 0}.sub{color:var(--muted);margin:5p
 <div class="tools" style="margin:10px 0;justify-content:center"><button class="btn" id="showAll">عرض كل الكلمات</button><button class="btn good" id="showKnown">الكلمات المتقنة</button><button class="btn bad" id="showMissed">الكلمات التي تحتاج مراجعة</button></div>
 <div class="actions"><button class="btn" id="prev">← السابقة</button><button class="btn" id="next">التالية →</button></div>
 <div class="tools" style="margin-top:12px;align-items:center"><label for="jumpSlider" style="white-space:nowrap">التنقل بين البطاقات</label><input id="jumpSlider" dir="ltr" type="range" min="1" max="2137" step="1" value="1" style="flex:1;min-width:140px"><span id="jumpValue" style="white-space:nowrap;min-width:76px;text-align:center">1 / 2137</span><label for="jumpNumber" style="white-space:nowrap">رقم البطاقة</label><input id="jumpNumber" type="number" min="1" max="2137" step="1" inputmode="numeric" placeholder="رقم" style="width:88px;min-width:88px;flex:0 0 88px"><button class="btn" id="goToCard">اذهب</button><button class="btn good" id="saveProgress">حفظ التقدم</button><button class="btn" id="loadProgress">استعادة المحفوظ</button></div><div class="foot"><span>نصيحة: حاول تذكّر المعنى قبل قلب البطاقة.</span><span id="status"></span></div>
+<div role="note" aria-label="تنبيه مهم لحفظ التقدم" style="margin:8px 0 16px;padding:11px 13px;border:1px solid #9a7438;background:rgba(154,116,56,.14);border-radius:12px;color:#f4d79e;font-size:13px;line-height:1.8">⚠️ <strong>تنبيه لحفظ تقدمك:</strong> افتح التطبيق في نافذة التصفح العادية، وليس في نافذة التصفح الخاص أو المخفي (Private / Incognito). قد لا يحتفظ المتصفح بالبيانات في الوضع الخاص، وقد تفقد الكلمات المتقنة وقوائم المراجعة وموضعك عند إغلاق الصفحة. استخدم دائمًا الرابط نفسه والمتصفح نفسه للحفاظ على تقدمك.</div>
 
 <section id="sentenceLab" style="margin:26px 0 18px;padding:20px;background:#1b2340;border:1px solid #405078;border-radius:20px">
 <h2 style="margin:0 0 8px;color:var(--gold);font-size:23px">✍️ افحص جملتك الألمانية بالذكاء الاصطناعي</h2>
@@ -221,8 +222,40 @@ $('search').addEventListener('input',filter);$('chapter').onchange=filter;
 function syncShuffleRange(){ $('shuffleFrom').max=deck.length; $('shuffleTo').max=deck.length; if(Number($('shuffleFrom').value)>deck.length)$('shuffleFrom').value=1; if(Number($('shuffleTo').value)>deck.length)$('shuffleTo').value=deck.length; }
 const _render=render; render=function(direction){_render(direction);syncShuffleRange();};
 const SAVE_KEY='deutschB2FlashcardsProgress_v1';
-function saveProgress(){try{localStorage.setItem(SAVE_KEY,JSON.stringify({current:deck[idx]?.[0]||'',deck:deck.map(x=>x[0]),known:[...known],missed:[...missed],savedAt:new Date().toISOString()}));$('status').textContent='تم حفظ التقدم على هذا الجهاز ✓';}catch(e){$('status').textContent='تعذّر الحفظ في هذا المتصفح';}}
-function loadProgress(){preShuffleDeck=null;try{const s=JSON.parse(localStorage.getItem(SAVE_KEY)||'null');if(!s){$('status').textContent='لا يوجد تقدم محفوظ بعد';return;}const map=new Map(original.map(x=>[x[0],x]));deck=(s.deck||[]).map(w=>map.get(w)).filter(Boolean);if(!deck.length)deck=[...original];known=new Set(s.known||[]);missed=new Set(s.missed||[]);idx=Math.max(0,deck.findIndex(x=>x[0]===s.current));render();$('status').textContent='تمت استعادة تقدمك المحفوظ ✓';}catch(e){$('status').textContent='تعذّرت استعادة التقدم';}}
+const SAVE_BACKUP_KEY='deutschB2FlashcardsProgress_backup_v1';
+function buildProgressSnapshot(){return {current:deck[idx]?.[0]||'',deck:deck.map(x=>x[0]),known:[...known],missed:[...missed],savedAt:new Date().toISOString()};}
+function saveProgress(){
+ try{
+  const payload=JSON.stringify(buildProgressSnapshot());
+  // Verify the primary write by reading it back; keep a second local copy as a fallback.
+  localStorage.setItem(SAVE_KEY,payload);
+  const check=localStorage.getItem(SAVE_KEY);
+  if(check!==payload)throw new Error('Storage verification failed');
+  try{localStorage.setItem(SAVE_BACKUP_KEY,payload);}catch(backupError){}
+  $('status').textContent='تم حفظ التقدم والتحقق منه على هذا الجهاز ✓';
+ }catch(e){$('status').textContent='تعذّر حفظ التقدم في تخزين Safari. تأكد من إيقاف التصفح الخاص والسماح ببيانات المواقع.';}
+}
+function loadProgress(){
+ preShuffleDeck=null;
+ let s=null;
+ try{
+  let raw=localStorage.getItem(SAVE_KEY);
+  if(!raw)raw=localStorage.getItem(SAVE_BACKUP_KEY);
+  if(!raw){$('status').textContent='لا يوجد تقدم محفوظ بعد على هذا المتصفح.';return;}
+  s=JSON.parse(raw);
+  if(!s||!Array.isArray(s.deck)||!Array.isArray(s.known)||!Array.isArray(s.missed))throw new Error('Invalid saved data');
+ }catch(e){$('status').textContent='تعذّرت قراءة بيانات الحفظ من Safari. لم يتم حذف أي بيانات.';return;}
+ try{
+  const map=new Map(original.map(x=>[x[0],x]));
+  const restored=s.deck.map(w=>map.get(w)).filter(Boolean);
+  deck=restored.length?restored:[...original];
+  known=new Set(s.known.filter(w=>map.has(w)));
+  missed=new Set(s.missed.filter(w=>map.has(w)));
+  idx=Math.max(0,deck.findIndex(x=>x[0]===s.current));
+  render();
+  $('status').textContent='تمت استعادة تقدمك المحفوظ ✓';
+ }catch(e){$('status').textContent='قُرئت البيانات، لكن تعذّر عرضها. أعد تحميل الصفحة وحاول مرة أخرى.';}
+}
 // السلايدر يعرض الرقم أثناء السحب، وينتقل فعليًا عند تركه لتسهيل اختيار بطاقة محددة.
 $('jumpSlider').addEventListener('input',e=>{$('jumpValue').textContent=e.target.value+' / '+deck.length; $('jumpNumber').value=e.target.value;});
 $('jumpSlider').addEventListener('change',e=>{idx=Number(e.target.value)-1;render();});
