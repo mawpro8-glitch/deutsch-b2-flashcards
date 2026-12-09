@@ -31,6 +31,17 @@ h1{font-size:clamp(25px,5vw,38px);margin:4px 0}.sub{color:var(--muted);margin:5p
 .api-visual-art img{display:block;width:100%;height:auto;max-height:360px;object-fit:contain;object-position:center;background:#fff}
 .api-visual-card>b{color:#f4c95d;font-size:14px}
 .api-visual-card>span{color:#d5deef;font-size:13px;line-height:1.7}
+
+.batch-quiz-list{display:grid;grid-template-columns:1fr;gap:12px;margin-top:14px}
+.batch-quiz-item{background:linear-gradient(145deg,#202f4d,#17233b);border:1px solid #405779;border-radius:14px;padding:14px;min-width:0}
+.batch-quiz-head{display:flex;justify-content:space-between;gap:10px;align-items:center;margin-bottom:10px;color:#f4c95d;font-weight:750}
+.batch-quiz-prompt{font-size:17px;font-weight:750;line-height:1.7;margin:7px 0 12px;overflow-wrap:anywhere}
+.batch-quiz-item input,.batch-quiz-item textarea{width:100%;box-sizing:border-box;background:#101a31;color:#fff;border:1px solid #526080;border-radius:10px;padding:11px;font:inherit;margin:5px 0 9px}
+.batch-quiz-item textarea{min-height:68px;resize:vertical;direction:ltr;text-align:left}
+.batch-quiz-actions{display:flex;flex-wrap:wrap;gap:8px}
+.batch-quiz-feedback{white-space:pre-wrap;line-height:1.75;margin-top:9px;color:#d6e5ff;font-size:13px}
+.batch-quiz-item .batch-points{font-size:12px;color:#b9c7e2}
+.batch-quiz-summary{margin-top:14px;padding:14px;border-radius:12px;background:#263354;line-height:1.8}
 </style></head><body><main>
 <div class="top"><div><h1>Deutsch B2 <span style="color:var(--gold)">Wortschatz</span></h1><div class="sub">بطاقات تفاعلية · الكلمة، المعنى، المثال وترجمته</div></div><span class="pill">Dr Deutsch · B2</span></div>
 <div class="reminder" role="note" aria-label="تذكير بالدعاء والصلاة على النبي"><div>🤲 ادعوا لي ولوالدي وللمسلمين، ولكم بالمثل.</div><div>ﷺ اللهم صلِّ وسلم وبارك على نبينا محمد ﷺ</div></div>
@@ -91,10 +102,10 @@ h1{font-size:clamp(25px,5vw,38px);margin:4px 0}.sub{color:var(--muted);margin:5p
 
 <section id="vocabTrainer" class="ai-panel" aria-label="تدريب المفردات الذكي">
 <h2>🧠 اختبر استدعاء المفردات واستخدامها</h2>
-<p>تدرّب في الاتجاهين. سيختار Gemini كلمات من الفصل أو المجموعة المعروضة، ويصنع لك اختبار استدعاء بدل الاكتفاء بالتعرّف على الإجابة.</p>
-<div class="ai-mode" role="group" aria-label="اتجاه الاختبار">
-<button class="btn" id="quizDeAr" type="button" aria-pressed="true">Deutsch → العربية</button>
-<button class="btn" id="quizArDe" type="button" aria-pressed="false">العربية → Deutsch</button>
+<p>اختبار استدعاء المفردات فقط: تظهر الكلمات دفعة واحدة بترتيب عشوائي، ويقيّم Gemini إجاباتك وأمثلتك.</p>
+<div class="ai-mode" id="quizDirectionControls" role="group" aria-label="اتجاه الاختبار">
+<button class="btn" id="quizDeAr" type="button" aria-pressed="true">أعرض الألمانية ← أكتب العربية</button>
+<button class="btn" id="quizArDe" type="button" aria-pressed="false">أعرض العربية ← أكتب الألمانية</button>
 </div>
 <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin:12px 0">
  <label class="label" for="quizPoolMode">الكلمات التي سيشملها الاختبار<select id="quizPoolMode" style="display:block;width:100%;margin-top:6px;background:#101a31;color:#fff;border:1px solid #526080;border-radius:10px;padding:11px;font:inherit"><option value="current">المجموعة الحالية / الفصل المحدد</option><option value="missed">الكلمات المعلّمة «تحتاج مراجعة»</option><option value="all">كل كلمات القاموس</option></select></label>
@@ -109,10 +120,18 @@ h1{font-size:clamp(25px,5vw,38px);margin:4px 0}.sub{color:var(--muted);margin:5p
  <div class="ai-question">
   <div class="label" id="quizDirectionLabel"></div>
   <div class="prompt" id="quizPrompt"></div>
+  <div id="quizOptions" style="display:none;grid-template-columns:1fr;gap:9px;margin-top:12px"></div>
   <input id="quizAnswer" type="text" autocomplete="off" placeholder="اكتب إجابتك هنا…" dir="auto">
   <div class="actions" style="justify-content:flex-start;margin:12px 0 0"><button class="btn primary" id="submitQuizAnswer" type="button">تحقق من الإجابة</button><button class="btn" id="nextQuizQuestion" type="button" style="display:none">السؤال التالي ←</button></div>
   <div id="quizFeedback" class="ai-feedback" style="display:none"></div>
  </div>
+</div>
+<div id="quizBatchArea" style="display:none">
+ <div class="foot" style="margin-top:14px"><b id="batchQuizProgress">اختبار المفردات</b><span id="batchQuizScore">0 نقطة</span></div>
+ <div class="label" id="batchQuizDirectionLabel" style="margin-top:8px"></div>
+ <div id="batchQuizList" class="batch-quiz-list"></div>
+ <div class="actions" style="justify-content:flex-start;margin-top:14px"><button class="btn primary" id="finishBatchQuiz" type="button">إنهاء الاختبار وعرض النتيجة</button></div>
+ <div id="batchQuizSummary" class="batch-quiz-summary" style="display:none"></div>
 </div>
 </section>
 
@@ -348,8 +367,10 @@ $('checkWordSentence').onclick=async(e)=>{
 };
 
 let quizDirection='de-ar',quizItems=[],quizIndex=0,quizCorrect=0,quizAnswered=false;
-function setQuizDirection(direction){quizDirection=direction;$('quizDeAr').setAttribute('aria-pressed',String(direction==='de-ar'));$('quizArDe').setAttribute('aria-pressed',String(direction==='ar-de'));$('quizAnswer').placeholder=direction==='de-ar'?'اكتب المعنى بالعربية…':'Schreibe das deutsche Wort…';}
+function setQuizDirection(direction){quizDirection=direction;$('quizDeAr').setAttribute('aria-pressed',String(direction==='de-ar'));$('quizArDe').setAttribute('aria-pressed',String(direction==='ar-de'));$('quizAnswer').placeholder=direction==='de-ar'?'اكتب المعنى بالعربية…':'Schreibe das deutsche Wort…';if($('quizBatchArea').style.display!=='none'&&quizItems.length)renderBatchQuiz();}
 $('quizDeAr').onclick=()=>setQuizDirection('de-ar');$('quizArDe').onclick=()=>setQuizDirection('ar-de');
+function updateQuizTypeUI(){$('quizDirectionControls').style.display='flex';$('startAiQuiz').textContent='✨ ابدأ اختبار الاستدعاء';}
+updateQuizTypeUI();
 function updateQuizRange(){const mode=$('quizPoolMode').value;const count=mode==='missed'?original.filter(c=>missed.has(c[0])).length:mode==='all'?original.length:deck.length;$('quizFrom').max=Math.max(1,count);$('quizTo').max=Math.max(1,count);$('quizFrom').value=1;$('quizTo').value=Math.min(20,count||20);}
 $('quizPoolMode').onchange=updateQuizRange;
 function quizSource(){
@@ -367,25 +388,84 @@ $('startAiQuiz').onclick=async()=>{
  btn.disabled=true;btn.textContent='Gemini يُعدّ الاختبار…';status.textContent='';$('quizArea').style.display='none';
  try{
   const selection=quizSource();const source=selection.words;quizItems=[];
+  {
+   quizItems=source.map(c=>({word:c[0],meaning:c[1],example:c[2],chapter:c[4],wordAnswer:'',sentence:'',wordChecked:false,sentenceChecked:false,wordCorrect:false,sentenceCorrect:false,points:0}));
+   $('quizArea').style.display='none';$('quizBatchArea').style.display='block';$('batchQuizSummary').style.display='none';renderBatchQuiz();
+   status.textContent='تم تجهيز '+quizItems.length+' كلمة. اكتب الإجابات كلها ثم تحقق من كل كلمة ومثال.';return;
+  }
+  $('quizBatchArea').style.display='none';
   const batches=[];for(let i=0;i<source.length;i+=10)batches.push(source.slice(i,i+10));
   for(let batchIndex=0;batchIndex<batches.length;batchIndex++){
    const batch=batches[batchIndex],vocab=batch.map(c=>({word:c[0],meaning:c[1],example:c[2],chapter:c[4]}));
    status.textContent='Gemini يُنشئ الدفعة '+(batchIndex+1)+' من '+batches.length+'… ('+Math.min((batchIndex+1)*10,source.length)+'/'+source.length+')';
-   const prompt=`أنشئ اختبار استدعاء مفردات ألمانية من البيانات المرفقة فقط. الاتجاه: ${quizDirection==='de-ar'?'أظهر الكلمة الألمانية واجعل المطلوب كتابة معناها بالعربية.':'أظهر المعنى العربي واجعل المطلوب كتابة الكلمة الألمانية الصحيحة.'}. أنشئ سؤالًا واحدًا لكل كلمة في القائمة، وبالترتيب نفسه تمامًا. لا تضف كلمات خارج القائمة ولا تترك أي كلمة. اجعل السؤال واضحًا ومختصرًا. أعد JSON فقط: {"questions":[{"word":"الكلمة الألمانية كما وردت","prompt":"نص السؤال الذي سيظهر للمتعلم","expected":"الإجابة النموذجية","accepted":["بديل مقبول"],"hint":"تلميح قصير بالعربية دون كشف الإجابة","explanation":"شرح قصير عند التصحيح"}]}. يجب أن يكون عدد الأسئلة ${batch.length}. البيانات: ${JSON.stringify(vocab)}`;
+   const type=$('quizType').value,topic=$('grammarTopic').value;
+   const prompt=type==='recall'?`أنشئ اختبار استدعاء مفردات ألمانية من البيانات فقط. الاتجاه: ${quizDirection==='de-ar'?'اعرض الكلمة الألمانية والمطلوب معناها بالعربية':'اعرض المعنى العربي والمطلوب الكلمة الألمانية'}. سؤال واحد لكل كلمة وبالترتيب. أعد JSON فقط: {"questions":[{"word":"الكلمة","prompt":"السؤال","expected":"الإجابة","accepted":["بديل"],"explanation":"سبب مختصر"}]}. عددها ${batch.length}. البيانات: ${JSON.stringify(vocab)}`:
+   `أنت مدرس ألمانية B2 دقيق. أنشئ ${batch.length} أسئلة تدريبية من نوع ${type==='fill_vocab'?'إكمال فراغ بالمفردة المناسبة':type==='fill_grammar'?'إكمال فراغ نحوي مرتبط بمفردات القائمة':type==='grammar'?'قواعد ألمانية مستقلة':'اختبار مختلط متوازن بين المفردات والقواعد'}. موضوع القواعد: ${topic}. استخدم مفردات القائمة وسياقات قصيرة طبيعية بمستوى B2. في كل سؤال اعرض جملة بها فراغ واحد واضح باستخدام الرمز □، ولا تكشف الإجابة داخل السؤال. اجعل لكل سؤال إجابة واحدة محددة، وتجنب الجمل الملتبسة. أضف لكل سؤال أربعة اختيارات قصيرة في مصفوفة options، اختيار واحد صحيح يطابق expected وثلاثة مشتتات معقولة لكنها خاطئة، وغيّر موضع الإجابة الصحيحة عشوائيًا. لا تجعل الاختيارات متشابهة أو تحتمل أكثر من إجابة. في fill_vocab اختبر اختيار المفردة المناسبة من معنى السياق. في fill_grammar اختبر حالة الإعراب أو حرف الجر أو تصريف الفعل أو ترتيب الجملة. في grammar أنشئ قواعد مستقلة من الموضوع المختار. في mixed نوّع بين المفردات والقواعد. أعد JSON فقط بهذا الشكل: {"questions":[{"word":"الكلمة أو القاعدة المستهدفة","prompt":"الجملة ذات الفراغ","expected":"الإجابة الصحيحة","accepted":["صيغة بديلة صحيحة عند وجودها"],"explanation":"شرح عربي موجز للقاعدة أو سبب اختيار الكلمة"}]}. لا تضف أي شرح خارج JSON. البيانات المرجعية: ${JSON.stringify(vocab)}`;
    const result=await callGeminiJSON(prompt,3600,0.2);const questions=Array.isArray(result.questions)?result.questions:[];
    if(questions.length!==batch.length)throw new Error('أنشأ Gemini '+questions.length+' أسئلة فقط في الدفعة '+(batchIndex+1)+' من أصل '+batch.length+'. أعد المحاولة أو اختر عددًا أقل.');
    quizItems.push(...questions);
   }
-  quizIndex=0;quizCorrect=0;quizAnswered=false;$('quizArea').style.display='block';showQuizQuestion();status.textContent='تم إعداد '+quizItems.length+' سؤالًا من '+selection.requested+' كلمة ضمن النطاق '+selection.from+'–'+selection.to+' ('+selection.total+' كلمة متاحة في المجموعة).';
+  quizIndex=0;quizCorrect=0;quizAnswered=false;$('quizArea').style.display='block';showQuizQuestion();status.textContent='تم إعداد '+quizItems.length+' كلمة لاختبار الاستدعاء.';
  }catch(err){quizItems=[];status.textContent='تعذّر إنشاء الاختبار: '+err.message;}
- finally{btn.disabled=false;btn.textContent='✨ ابدأ اختبار المفردات';}
+ finally{btn.disabled=false;updateQuizTypeUI();}
 };
-function showQuizQuestion(){const q=quizItems[quizIndex];if(!q)return;$('quizAnswer').style.display='block';$('quizProgress').textContent=`السؤال ${quizIndex+1} من ${quizItems.length}`;$('quizScore').textContent=`${quizCorrect} إجابات صحيحة`;$('quizDirectionLabel').textContent=quizDirection==='de-ar'?'اكتب المعنى العربي للكلمة':'اكتب الكلمة الألمانية المقابلة للمعنى';$('quizPrompt').textContent=q.prompt|| (quizDirection==='de-ar'?q.word:q.expected);$('quizAnswer').value='';$('quizFeedback').style.display='none';$('submitQuizAnswer').style.display='inline-block';$('nextQuizQuestion').style.display='none';quizAnswered=false;$('quizAnswer').focus();}
+function renderBatchQuiz(){
+ const list=$('batchQuizList');list.replaceChildren();
+ $('batchQuizProgress').textContent=quizItems.length+' كلمة في الاختبار';
+ $('batchQuizDirectionLabel').textContent=quizDirection==='de-ar'?'اكتب المعنى العربي لكل كلمة ألمانية، ثم اكتب مثالًا ألمانيًا من إنشائك (اختياري).':'اكتب الكلمة الألمانية المناسبة لكل معنى عربي، ثم اكتب مثالًا ألمانيًا من إنشائك (اختياري).';
+ quizItems.forEach((q,i)=>{
+  const card=document.createElement('article');card.className='batch-quiz-item';card.dataset.index=i;
+  const head=document.createElement('div');head.className='batch-quiz-head';
+  const number=document.createElement('span');number.textContent='السؤال '+(i+1)+' · '+(q.chapter||'');
+  const pts=document.createElement('span');pts.className='batch-points';pts.id='batchPoints'+i;pts.textContent='0 / 2 نقطة';head.append(number,pts);
+  const prompt=document.createElement('div');prompt.className='batch-quiz-prompt';prompt.dir=quizDirection==='de-ar'?'ltr':'rtl';prompt.textContent=quizDirection==='de-ar'?q.word:q.meaning;
+  const wordLabel=document.createElement('label');wordLabel.className='label';wordLabel.textContent=quizDirection==='de-ar'?'المعنى بالعربية':'الكلمة بالألمانية';
+  const wordInput=document.createElement('input');wordInput.id='batchWord'+i;wordInput.type='text';wordInput.autocomplete='off';wordInput.dir='auto';wordInput.placeholder=quizDirection==='de-ar'?'اكتب المعنى…':'Schreibe das deutsche Wort…';
+  const wordBtn=document.createElement('button');wordBtn.type='button';wordBtn.className='btn primary';wordBtn.textContent='تحقق من الكلمة';
+  const wordFeedback=document.createElement('div');wordFeedback.className='batch-quiz-feedback';wordFeedback.id='batchWordFeedback'+i;
+  const sentenceLabel=document.createElement('label');sentenceLabel.className='label';sentenceLabel.textContent='مثال من إنشائك (اختياري)';
+  const sentenceInput=document.createElement('textarea');sentenceInput.id='batchSentence'+i;sentenceInput.placeholder='Schreibe einen eigenen deutschen Beispielsatz…';sentenceInput.dir='ltr';
+  const sentenceBtn=document.createElement('button');sentenceBtn.type='button';sentenceBtn.className='btn';sentenceBtn.textContent='تحقق من المثال (+1)';sentenceBtn.disabled=true;
+  const sentenceFeedback=document.createElement('div');sentenceFeedback.className='batch-quiz-feedback';sentenceFeedback.id='batchSentenceFeedback'+i;
+  wordBtn.addEventListener('click',()=>checkBatchWord(i,wordBtn));
+  sentenceBtn.addEventListener('click',()=>checkBatchSentence(i,sentenceBtn));
+  card.append(head,prompt,wordLabel,wordInput,wordBtn,wordFeedback,sentenceLabel,sentenceInput,sentenceBtn,sentenceFeedback);list.appendChild(card);
+ });
+ updateBatchScore();
+}
+function updateBatchScore(){const total=quizItems.reduce((n,q)=>n+q.points,0);$('batchQuizScore').textContent=total+' / '+(quizItems.length*2)+' نقطة';quizItems.forEach((q,i)=>{const el=$('batchPoints'+i);if(el)el.textContent=q.points+' / 2 نقطة';});}
+async function checkBatchWord(i,btn){
+ const q=quizItems[i],answer=$('batchWord'+i).value.trim(),feedback=$('batchWordFeedback'+i);if(q.wordChecked)return;if(!answer){feedback.textContent='اكتب إجابتك أولًا.';return;}
+ btn.disabled=true;btn.textContent='Gemini يتحقق…';feedback.textContent='جارٍ تقييم الإجابة…';
+ try{
+  const prompt=quizDirection==='de-ar'
+   ?`أنت مدرس ألمانية وعربية. قيّم هل ترجمة المتعلم العربية للكلمة الألمانية صحيحة دلاليًا. اقبل المرادفات والمعاني القريبة الصحيحة، ولا تشترط التطابق الحرفي. الكلمة الألمانية: ${q.word}. المعنى المرجعي: ${q.meaning}. إجابة المتعلم: ${answer}. أعد JSON فقط: {"correct":true,"feedback":"سبب مختصر بالعربية","model_answer":"المعنى المرجعي"}.`
+   :`أنت مدرس ألمانية B2. قيّم هل الكلمة الألمانية التي كتبها المتعلم تطابق المعنى العربي. اقبل اختلافات الإملاء البسيطة والصيغ المعجمية الصحيحة، ولا تقبل كلمة مختلفة. المعنى العربي: ${q.meaning}. الكلمة المستهدفة: ${q.word}. إجابة المتعلم: ${answer}. أعد JSON فقط: {"correct":true,"feedback":"سبب مختصر بالعربية","model_answer":"الكلمة الصحيحة"}.`;
+  const result=await callGeminiJSON(prompt,500,0.05);q.wordCorrect=result.correct===true;q.wordChecked=true;q.points=q.wordCorrect?1:0;
+  feedback.textContent=(q.wordCorrect?'✓ الكلمة صحيحة. حصلت على نقطة. ':'✗ الكلمة غير صحيحة. لا توجد نقاط لهذا السؤال. ')+(result.feedback||'')+'\nالإجابة النموذجية: '+(result.model_answer|| (quizDirection==='de-ar'?q.meaning:q.word));
+  if(q.wordCorrect){$('batchSentence'+i).disabled=false;$('batchSentence'+i).placeholder='اكتب جملة تستخدم '+q.word+'…';$('batchSentence'+i).focus();$('batchSentence'+i).nextElementSibling.disabled=false;}
+  else{$('batchSentence'+i).disabled=true;$('batchSentence'+i).nextElementSibling.disabled=true;$('batchSentenceFeedback'+i).textContent='لن تُحتسب نقاط المثال لأن إجابة الكلمة غير صحيحة.';}
+  btn.textContent='تم التحقق';updateBatchScore();
+ }catch(err){feedback.textContent='تعذّر التحقق: '+err.message;btn.disabled=false;btn.textContent='أعد التحقق من الكلمة';}
+}
+async function checkBatchSentence(i,btn){
+ const q=quizItems[i],sentence=$('batchSentence'+i).value.trim(),feedback=$('batchSentenceFeedback'+i);if(q.sentenceChecked)return;if(!q.wordChecked||!q.wordCorrect){feedback.textContent='تحقق من الكلمة أولًا وتأكد أنها صحيحة.';return;}if(!sentence){feedback.textContent='اترك المثال فارغًا إذا لا تريد نقطة إضافية، أو اكتب جملة أولًا.';return;}
+ btn.disabled=true;btn.textContent='Gemini يراجع المثال…';feedback.textContent='جارٍ فحص صحة الجملة واستخدام المفردة…';
+ try{
+  const prompt=`أنت مدرس ألمانية B2. قيّم جملة المتعلم من حيث: 1) صحة القواعد والإملاء، 2) طبيعية التعبير، 3) استخدام الكلمة المستهدفة استخدامًا صحيحًا وملائمًا للمعنى. لا تشترط أن تكون الجملة معقدة؛ الجملة البسيطة الصحيحة والطبيعية تستحق صحيح. اقبل تصريف الكلمة أو تغيرها حسب الحالة النحوية إذا كان صحيحًا. الكلمة المستهدفة: ${q.word}. معناها: ${q.meaning}. جملة المتعلم: ${sentence}. أعد JSON فقط: {"correct":true,"feedback":"تغذية راجعة موجزة بالعربية","corrected":"الجملة المصححة إن وُجد خطأ، وإلا الجملة كما هي"}. اجعل correct=true فقط إذا كانت الجملة صحيحة وطبيعية وتستخدم المفردة بمعناها المناسب.`;
+  const result=await callGeminiJSON(prompt,700,0.05);q.sentenceCorrect=result.correct===true;q.sentenceChecked=true;if(q.sentenceCorrect)q.points=2;
+  feedback.textContent=(q.sentenceCorrect?'✓ المثال صحيح وطبيعي. حصلت على نقطتك الإضافية. ':'✗ المثال يحتاج إلى تصحيح؛ تبقى لك نقطة الكلمة فقط. ')+(result.feedback||'')+(result.corrected?'\nالصياغة المقترحة: '+result.corrected:'');
+  btn.textContent='تم التحقق';updateBatchScore();
+ }catch(err){feedback.textContent='تعذّر التحقق: '+err.message;btn.disabled=false;btn.textContent='أعد التحقق من المثال (+1)';}
+}
+$('finishBatchQuiz').onclick=()=>{const total=quizItems.reduce((n,q)=>n+q.points,0),max=quizItems.length*2,done=quizItems.filter(q=>q.wordChecked).length,full=quizItems.filter(q=>q.points===2).length;$('batchQuizSummary').style.display='block';$('batchQuizSummary').textContent=`انتهى الاختبار!\nنتيجتك: ${total} من ${max} نقطة (${max?Math.round(total/max*100):0}%).\nتحققت من ${done} من ${quizItems.length} كلمة، وحصلت على نقطتين كاملتين في ${full} سؤالًا. يمكنك مراجعة التصحيحات أعلاه.`;$('batchQuizSummary').scrollIntoView({behavior:'smooth',block:'nearest'});};
+
+function showQuizQuestion(){const q=quizItems[quizIndex];if(!q)return;const recall=$('quizType').value==='recall';$('quizAnswer').style.display=recall?'block':'none';const options=$('quizOptions');options.innerHTML='';options.style.display=recall?'none':'grid';if(!recall){(Array.isArray(q.options)&&q.options.length>=2?q.options:[q.expected,...(q.accepted||[]),'—']).forEach((choice,i)=>{const b=document.createElement('button');b.type='button';b.className='btn';b.style.cssText='width:100%;text-align:right;white-space:normal';b.textContent=String.fromCharCode(65+i)+'. '+choice;b.onclick=()=>{options.querySelectorAll('button').forEach(x=>{x.style.borderColor='';x.style.background=''});b.style.borderColor='var(--accent)';b.style.background='rgba(255,255,255,.10)';$('quizAnswer').value=String(choice);};options.appendChild(b);});}$('quizProgress').textContent=`السؤال ${quizIndex+1} من ${quizItems.length}`;$('quizScore').textContent=`${quizCorrect} إجابات صحيحة`;$('quizDirectionLabel').textContent=$('quizType').value==='recall'?(quizDirection==='de-ar'?'اكتب المعنى العربي للكلمة':'اكتب الكلمة الألمانية المقابلة للمعنى'):'أكمل الفراغ بإجابة صحيحة، ثم راجع تفسير Gemini.';$('quizPrompt').textContent=q.prompt|| (quizDirection==='de-ar'?q.word:q.expected);$('quizAnswer').value='';$('quizFeedback').style.display='none';$('submitQuizAnswer').style.display='inline-block';$('nextQuizQuestion').style.display='none';quizAnswered=false;if(recall)$('quizAnswer').focus();}
 $('submitQuizAnswer').onclick=async()=>{
  if(quizAnswered)return;const q=quizItems[quizIndex],answer=$('quizAnswer').value.trim(),btn=$('submitQuizAnswer'),feedback=$('quizFeedback');if(!answer){feedback.style.display='block';feedback.textContent='اكتب إجابتك أولًا.';return;}
  btn.disabled=true;btn.textContent='جارٍ التقييم…';feedback.style.display='block';feedback.textContent='Gemini يراجع إجابتك…';
  try{
-  const prompt=quizDirection==='de-ar'?`قيّم إجابة متعلم ألمانية B2 عن معنى المفردة. الكلمة: ${q.word}. المعنى النموذجي: ${q.expected}. البدائل المقبولة: ${JSON.stringify(q.accepted||[])}. إجابة المتعلم: ${answer}. اعتبر المرادفات العربية الصحيحة مقبولة. أعد JSON فقط: {"correct":true,"feedback":"تغذية راجعة عربية موجزة","model_answer":"المعنى الأدق"}.`:`قيّم إجابة متعلم ألمانية B2 عن كتابة المفردة. الكلمة المطلوبة: ${q.word}. الإجابة النموذجية: ${q.expected}. إجابة المتعلم: ${answer}. اقبل اختلافات الكتابة البسيطة إذا كانت الكلمة صحيحة. أعد JSON فقط: {"correct":true,"feedback":"تغذية راجعة عربية موجزة","model_answer":"الكلمة الألمانية الصحيحة"}.`;
+  const qt=$('quizType').value;const prompt=qt==='recall'?(quizDirection==='de-ar'?`قيّم إجابة المتعلم عن معنى ${q.word}. الإجابة النموذجية: ${q.expected}. البدائل: ${JSON.stringify(q.accepted||[])}. إجابة المتعلم: ${answer}. اقبل المرادفات الصحيحة. أعد JSON فقط: {"correct":true,"feedback":"شرح عربي موجز","model_answer":"الإجابة النموذجية"}.`:`قيّم كتابة الكلمة ${q.word}. الإجابة النموذجية: ${q.expected}. إجابة المتعلم: ${answer}. اقبل اختلافات الكتابة البسيطة الصحيحة. أعد JSON فقط: {"correct":true,"feedback":"شرح عربي موجز","model_answer":"الكلمة الصحيحة"}.`):`قيّم إجابة متعلم ألمانية B2 لإكمال الفراغ. السؤال: ${q.prompt}. الإجابة النموذجية: ${q.expected}. البدائل المقبولة: ${JSON.stringify(q.accepted||[])}. إجابة المتعلم: ${answer}. لا تقبل إلا الصيغ الصحيحة نحويًا والمعنوية المناسبة للسياق. اشرح القاعدة أو سبب الاختيار بالعربية باختصار. أعد JSON فقط: {"correct":true,"feedback":"شرح موجز","model_answer":"الإجابة الصحيحة"}.`;
   const result=await callGeminiJSON(prompt,900,0.1);const correct=Boolean(result.correct);if(correct)quizCorrect++;feedback.textContent=(correct?'✓ إجابة صحيحة. ':'↻ تحتاج مراجعة. ')+(result.feedback||'')+(result.model_answer?'\nالإجابة النموذجية: '+result.model_answer:'');$('quizScore').textContent=`${quizCorrect} إجابات صحيحة`;
  }catch(err){feedback.textContent='تعذّر تقييم الإجابة: '+err.message;}
  quizAnswered=true;btn.style.display='none';$('nextQuizQuestion').style.display='inline-block';$('nextQuizQuestion').textContent=quizIndex===quizItems.length-1?'إنهاء الاختبار':'السؤال التالي ←';btn.disabled=false;btn.textContent='تحقق من الإجابة';
