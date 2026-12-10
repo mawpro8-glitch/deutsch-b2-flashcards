@@ -46,8 +46,8 @@ h1{font-size:clamp(25px,5vw,38px);margin:4px 0}.sub{color:var(--muted);margin:5p
 /* Community features */
 .community-wrap{margin:0 0 18px}
 .announcement-ticker{display:block;overflow:hidden;white-space:nowrap;background:linear-gradient(90deg,#26385d,#344d76);border:1px solid rgba(244,201,93,.55);border-radius:13px;padding:12px 0;color:#fff;margin:0 auto 14px;max-width:1180px;width:calc(100% - 40px);position:relative;z-index:2}
-.announcement-track{display:flex;flex-direction:row;align-items:stretch;direction:ltr;width:max-content;min-width:100%;white-space:nowrap;will-change:transform;animation:announcement-scroll var(--ticker-duration,30s) linear infinite;padding:0}
-.announcement-group{display:flex;flex:0 0 max-content;align-items:center;justify-content:space-around;gap:14px;box-sizing:border-box;min-width:100%;padding:0 8px;direction:ltr}
+.announcement-track{display:flex;flex-direction:row;align-items:stretch;direction:ltr;width:max-content;min-width:0;white-space:nowrap;will-change:transform;animation:announcement-scroll var(--ticker-duration,30s) linear infinite;padding:0}
+.announcement-group{display:flex;flex:0 0 auto;align-items:center;justify-content:flex-start;gap:14px;box-sizing:border-box;min-width:0;padding:0 14px 0 0;direction:ltr}
 .announcement-ticker:hover .announcement-track{animation-play-state:paused}
 .announcement-item{display:inline-block;flex:0 0 auto;white-space:nowrap;direction:rtl}
 .announcement-item:before{content:'📢 ';}
@@ -556,15 +556,22 @@ async function loadCommunityAnnouncements(){
  try{
   const rows=await communityRequest('announcements?select=id,message,created_at&is_active=eq.true&order=created_at.desc');
   const messages=rows.length?rows.map(row=>row.message):['تابع هنا آخر أخبار وتحديثات الموقع — سيتم نشر الإعلانات الجديدة في هذا الشريط.'];
+  ticker.style.display='block';
   track.replaceChildren();
   const makeGroup=()=>{
    const group=communityEl('div','announcement-group');
-   messages.forEach(message=>group.appendChild(communityEl('span','announcement-item',message)));
+   let index=0;
+   group.appendChild(communityEl('span','announcement-item',messages[index++ % messages.length]));
+   track.appendChild(group);
+   const targetWidth=Math.max(ticker.clientWidth*1.15,500);
+   while(group.scrollWidth<targetWidth){
+    group.appendChild(communityEl('span','announcement-item',messages[index++ % messages.length]));
+   }
+   track.removeChild(group);
    return group;
   };
-  const first=makeGroup(),second=makeGroup();
+  const first=makeGroup(),second=first.cloneNode(true);
   track.append(first,second);
-  ticker.style.display='block';
   const distance=first.getBoundingClientRect().width;
   const duration=Math.max(18,distance/65);
   track.style.setProperty('--ticker-duration',duration+'s');
@@ -572,15 +579,13 @@ async function loadCommunityAnnouncements(){
   void track.offsetWidth;
   track.style.animation='';
  }catch(err){
-  track.replaceChildren();
-  const messages=['شريط تحديثات الموقع — تعذّر تحميل الإعلانات حاليًا.'];
-  for(let i=0;i<2;i++){
-   const group=communityEl('div','announcement-group');
-   messages.forEach(message=>group.appendChild(communityEl('span','announcement-item',message)));
-   track.appendChild(group);
-  }
-  ticker.style.display='block';
   console.warn('Announcements:',err.message);
+  const messages=['تابع هنا آخر أخبار وتحديثات الموقع.'];
+  ticker.style.display='block';
+  track.replaceChildren();
+  const group=communityEl('div','announcement-group');
+  for(let i=0;i<8;i++) group.appendChild(communityEl('span','announcement-item',messages[0]));
+  track.append(group,group.cloneNode(true));
  }
 }
 async function loadCommunityFeedback(){
