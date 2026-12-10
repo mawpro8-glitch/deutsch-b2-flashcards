@@ -42,7 +42,68 @@ h1{font-size:clamp(25px,5vw,38px);margin:4px 0}.sub{color:var(--muted);margin:5p
 .batch-quiz-feedback{white-space:pre-wrap;line-height:1.75;margin-top:9px;color:#d6e5ff;font-size:13px}
 .batch-quiz-item .batch-points{font-size:12px;color:#b9c7e2}
 .batch-quiz-summary{margin-top:14px;padding:14px;border-radius:12px;background:#263354;line-height:1.8}
+
+/* Community features */
+.community-wrap{margin:0 0 18px}
+.announcement-ticker{display:none;overflow:hidden;white-space:nowrap;background:linear-gradient(90deg,#26385d,#344d76);border:1px solid rgba(244,201,93,.45);border-radius:13px;padding:11px 0;color:#fff;margin-bottom:12px}
+.announcement-track{display:inline-flex;gap:55px;min-width:max-content;animation:announcement-scroll 32s linear infinite;padding-inline:20px}
+.announcement-ticker:hover .announcement-track{animation-play-state:paused}
+.announcement-item:before{content:'📢 ';}
+@keyframes announcement-scroll{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+.community-panel{background:var(--panel);border:1px solid rgba(255,255,255,.10);border-radius:16px;padding:15px;margin:12px 0 18px}
+.community-panel h2{font-size:20px;margin:0 0 7px}.community-muted{color:var(--muted);font-size:13px;margin:0 0 12px}
+.community-form{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.community-form input,.community-form select,.community-form textarea,.admin-login input,.admin-form input{background:#10182d;color:var(--ink);border:1px solid rgba(255,255,255,.18);border-radius:10px;padding:11px;font:inherit;min-width:0;width:100%}
+.community-form textarea{grid-column:1/-1;min-height:85px;resize:vertical}
+.community-form button{justify-self:start}.community-list{display:grid;gap:9px;margin-top:13px}
+.community-post{background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.09);border-radius:12px;padding:12px}
+.community-post-head{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;color:var(--muted);font-size:12px;margin-bottom:7px}
+.community-post p{white-space:pre-wrap;overflow-wrap:anywhere;margin:0;line-height:1.7}
+.community-admin{border-top:1px solid rgba(255,255,255,.12);margin-top:15px;padding-top:13px}
+.community-admin summary{cursor:pointer;font-weight:700}.admin-login,.admin-form{display:grid;gap:8px;margin-top:10px;max-width:520px}
+.admin-announcement-row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:9px 0;border-bottom:1px solid rgba(255,255,255,.1)}
+.admin-announcement-row span{flex:1;min-width:180px;overflow-wrap:anywhere}
+.admin-actions{display:flex;gap:6px;flex-wrap:wrap}.admin-actions button{padding:6px 9px;font-size:12px}
+.community-status{font-size:13px;color:var(--muted);margin-top:8px;min-height:18px}
+@media(max-width:560px){.community-form{grid-template-columns:1fr}.community-form textarea{grid-column:auto}.community-panel{padding:12px}}
+
 </style></head><body><main>
+
+<div class="community-wrap" aria-label="إعلانات وتواصل المجتمع">
+ <div id="announcementTicker" class="announcement-ticker" aria-live="polite"><div id="announcementTrack" class="announcement-track"></div></div>
+ <section class="community-panel" id="communityBoard">
+  <h2>💬 اقتراحات وآراء المستخدمين</h2>
+  <p class="community-muted">شارك اقتراحًا أو بلّغ عن مشكلة. المنشورات عامة وتظهر للجميع دون تسجيل.</p>
+  <form id="feedbackForm" class="community-form">
+   <input id="feedbackName" maxlength="50" placeholder="اسمك (اختياري)">
+   <select id="feedbackCategory"><option value="suggestion">اقتراح</option><option value="problem">مشكلة أو شكوى</option><option value="other">ملاحظة أخرى</option></select>
+   <textarea id="feedbackMessage" maxlength="1500" minlength="3" required placeholder="اكتب اقتراحك أو ملاحظتك هنا…"></textarea>
+   <button class="btn primary" type="submit">نشر المشاركة</button>
+  </form>
+  <div id="feedbackStatus" class="community-status" role="status"></div>
+  <div id="feedbackList" class="community-list"><div class="community-muted">جارٍ تحميل المشاركات…</div></div>
+  <details class="community-admin">
+   <summary>إدارة الموقع (للمدير فقط)</summary>
+   <div id="adminLogin" class="admin-login">
+    <input id="adminEmail" type="email" autocomplete="username" placeholder="البريد الإلكتروني للمدير">
+    <input id="adminPassword" type="password" autocomplete="current-password" placeholder="كلمة مرور المدير">
+    <button id="adminLoginButton" class="btn" type="button">تسجيل دخول المدير</button>
+   </div>
+   <div id="adminDashboard" style="display:none">
+    <div class="community-status" id="adminStatus">تم تسجيل دخول المدير.</div>
+    <button id="adminLogoutButton" class="btn" type="button">تسجيل الخروج</button>
+    <h3 style="margin:15px 0 7px">إضافة إعلان للشريط المتحرك</h3>
+    <form id="announcementForm" class="admin-form">
+     <input id="announcementMessage" maxlength="500" required placeholder="نص الإعلان الجديد…">
+     <button class="btn primary" type="submit">إضافة الإعلان</button>
+    </form>
+    <div id="adminAnnouncements" style="margin-top:10px"></div>
+    <p class="community-muted">يمكنك أيضًا حذف أي مشاركة من لوحة المشاركات العامة.</p>
+   </div>
+  </details>
+ </section>
+</div>
+
 <div class="top"><div><h1>Deutsch B2 <span style="color:var(--gold)">Wortschatz</span></h1><div class="sub">بطاقات تفاعلية · الكلمة، المعنى، المثال وترجمته</div></div><span class="pill">Dr Deutsch · B2</span></div>
 <div class="reminder" role="note" aria-label="تذكير بالدعاء والصلاة على النبي"><div>🤲 ادعوا لي ولوالدي وللمسلمين، ولكم بالمثل.</div><div>ﷺ اللهم صلِّ وسلم وبارك على نبينا محمد ﷺ</div></div>
 <div class="tools"><input id="search" placeholder="ابحث بالألمانية أو بالعربية أو بكلمة قريبة من المعنى…"><select id="chapter"><option value="">كل الفصول</option></select><button class="btn" id="shuffle">خلط بطاقات هذا الفصل ↻</button><button class="btn" id="restoreOrder">↶ إرجاع الترتيب الأصلي</button></div>
@@ -472,5 +533,54 @@ $('submitQuizAnswer').onclick=async()=>{
 };
 $('nextQuizQuestion').onclick=()=>{if(quizIndex<quizItems.length-1){quizIndex++;showQuizQuestion();}else{$('quizProgress').textContent='اكتمل الاختبار';$('quizPrompt').textContent=`نتيجتك: ${quizCorrect} من ${quizItems.length}`;$('quizAnswer').style.display='none';$('submitQuizAnswer').style.display='none';$('nextQuizQuestion').style.display='none';$('quizFeedback').style.display='block';$('quizFeedback').textContent='أحسنت! أعد الاختبار لتثبيت الكلمات التي تحتاج إلى مراجعة.';$('quizStatus').textContent='يمكنك بدء اختبار جديد في أي وقت.';}};
 document.addEventListener('keydown',e=>{const el=e.target;const typing=el&&(el.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName));if(typing)return;if(e.key==='ArrowRight'){idx++;render('next')}else if(e.key==='ArrowLeft'){idx--;render('prev')}else if((e.code==='Space'||e.key===' ')&&(el===$('card')||el===document.body)){e.preventDefault();flip()}});
+
+// Supabase community features: public feedback + admin-managed announcements
+const COMMUNITY_SUPABASE_URL='https://zezrqsjzvbjdktcbsgrr.supabase.co';
+const COMMUNITY_SUPABASE_KEY='sb_publishable_EKYgct8kW0FpKCHxrdlceg_akV3u2Zo';
+const COMMUNITY_SESSION_KEY='deutsch_b2_admin_session_v1';
+let communitySession=null;
+try{communitySession=JSON.parse(localStorage.getItem(COMMUNITY_SESSION_KEY)||'null')}catch(e){communitySession=null}
+const communityHeaders=(token=null)=>({'apikey':COMMUNITY_SUPABASE_KEY,'Authorization':'Bearer '+(token||COMMUNITY_SUPABASE_KEY),'Content-Type':'application/json'});
+async function communityRequest(path,{method='GET',body=null,token=null,prefer=null}={}){
+ const headers=communityHeaders(token);if(prefer)headers['Prefer']=prefer;
+ const response=await fetch(COMMUNITY_SUPABASE_URL+'/rest/v1/'+path,{method,headers,body:body?JSON.stringify(body):undefined});
+ const raw=await response.text();let data=null;try{data=raw?JSON.parse(raw):null}catch(e){data=raw}
+ if(!response.ok)throw new Error(data?.message||data?.hint||data?.error_description||('HTTP '+response.status));return data;
+}
+function communityDate(value){try{return new Date(value).toLocaleString('ar-EG',{dateStyle:'medium',timeStyle:'short'})}catch(e){return ''}}
+function communityEl(tag,cls,text){const el=document.createElement(tag);if(cls)el.className=cls;if(text!==undefined)el.textContent=text;return el}
+async function loadCommunityAnnouncements(){
+ const ticker=document.getElementById('announcementTicker'),track=document.getElementById('announcementTrack');
+ try{const rows=await communityRequest('announcements?select=id,message,created_at&is_active=eq.true&order=created_at.desc');track.replaceChildren();if(!rows.length){ticker.style.display='none';return;}
+ const twice=[...rows,...rows];twice.forEach(row=>{const item=communityEl('span','announcement-item',row.message);track.appendChild(item)});ticker.style.display='block';
+ }catch(err){ticker.style.display='none';console.warn('Announcements:',err.message)}
+}
+async function loadCommunityFeedback(){
+ const list=document.getElementById('feedbackList');
+ try{const rows=await communityRequest('feedback_posts?select=id,display_name,category,message,created_at&order=created_at.desc&limit=100');list.replaceChildren();
+ if(!rows.length){list.appendChild(communityEl('div','community-muted','لا توجد مشاركات حتى الآن. كن أول من يشارك!'));return;}
+ rows.forEach(row=>{const card=communityEl('article','community-post'),head=communityEl('div','community-post-head'),who=communityEl('strong','',row.display_name||'زائر'),meta=communityEl('span','',({suggestion:'اقتراح',problem:'مشكلة أو شكوى',other:'ملاحظة'}[row.category]||'مشاركة')+' · '+communityDate(row.created_at));head.append(who,meta);card.append(head,communityEl('p','',row.message));
+ if(communitySession?.access_token){const actions=communityEl('div','admin-actions');const del=communityEl('button','btn','حذف المشاركة');del.type='button';del.addEventListener('click',async()=>{if(!confirm('هل تريد حذف هذه المشاركة نهائيًا؟'))return;try{await communityRequest('feedback_posts?id=eq.'+encodeURIComponent(row.id),{method:'DELETE',token:communitySession.access_token});await loadCommunityFeedback()}catch(e){alert('تعذّر الحذف: '+e.message)}});actions.append(del);card.append(actions)}list.append(card)});
+ }catch(err){list.replaceChildren(communityEl('div','community-muted','تعذّر تحميل المشاركات. '+err.message))}
+}
+function setCommunityAdminUI(){const logged=Boolean(communitySession?.access_token);document.getElementById('adminLogin').style.display=logged?'none':'grid';document.getElementById('adminDashboard').style.display=logged?'block':'none';if(logged){loadAdminAnnouncements();loadCommunityFeedback()}}
+async function loadAdminAnnouncements(){
+ const box=document.getElementById('adminAnnouncements');box.replaceChildren();
+ try{const rows=await communityRequest('announcements?select=id,message,is_active,created_at&order=created_at.desc',{token:communitySession.access_token});
+ if(!rows.length){box.append(communityEl('div','community-muted','لا توجد إعلانات بعد.'));return;}
+ rows.forEach(row=>{const line=communityEl('div','admin-announcement-row'),label=communityEl('span','',row.message+(row.is_active?'':' (مخفي)')),actions=communityEl('div','admin-actions');
+ const edit=communityEl('button','btn','تعديل');edit.type='button';edit.onclick=async()=>{const value=prompt('عدّل نص الإعلان:',row.message);if(value===null)return;if(value.trim().length<2)return alert('الإعلان قصير جدًا.');try{await communityRequest('announcements?id=eq.'+row.id,{method:'PATCH',body:{message:value.trim(),updated_at:new Date().toISOString() },token:communitySession.access_token,prefer:'return=minimal'});await loadAdminAnnouncements();await loadCommunityAnnouncements()}catch(e){alert('تعذّر التعديل: '+e.message)}};
+ const toggle=communityEl('button','btn',row.is_active?'إخفاء':'إظهار');toggle.type='button';toggle.onclick=async()=>{try{await communityRequest('announcements?id=eq.'+row.id,{method:'PATCH',body:{is_active:!row.is_active,updated_at:new Date().toISOString()},token:communitySession.access_token,prefer:'return=minimal'});await loadAdminAnnouncements();await loadCommunityAnnouncements()}catch(e){alert('تعذّر تحديث الإعلان: '+e.message)}};
+ const del=communityEl('button','btn','حذف');del.type='button';del.onclick=async()=>{if(!confirm('حذف هذا الإعلان؟'))return;try{await communityRequest('announcements?id=eq.'+row.id,{method:'DELETE',token:communitySession.access_token,prefer:'return=minimal'});await loadAdminAnnouncements();await loadCommunityAnnouncements()}catch(e){alert('تعذّر الحذف: '+e.message)}};
+ actions.append(edit,toggle,del);line.append(label,actions);box.append(line)});
+ }catch(e){document.getElementById('adminStatus').textContent='تعذّر تحميل لوحة الإدارة: '+e.message}
+}
+document.getElementById('feedbackForm').addEventListener('submit',async e=>{e.preventDefault();const status=document.getElementById('feedbackStatus'),btn=e.submitter;const message=document.getElementById('feedbackMessage').value.trim();if(message.length<3){status.textContent='اكتب رسالة لا تقل عن 3 أحرف.';return;}btn.disabled=true;status.textContent='جارٍ نشر المشاركة…';try{await communityRequest('feedback_posts',{method:'POST',body:{display_name:document.getElementById('feedbackName').value.trim()||'زائر',category:document.getElementById('feedbackCategory').value,message},prefer:'return=minimal'});document.getElementById('feedbackMessage').value='';status.textContent='تم نشر مشاركتك بنجاح.';await loadCommunityFeedback()}catch(err){status.textContent='تعذّر النشر: '+err.message}finally{btn.disabled=false}});
+document.getElementById('adminLoginButton').addEventListener('click',async()=>{const btn=document.getElementById('adminLoginButton'),status=document.getElementById('adminStatus');btn.disabled=true;try{const res=await fetch(COMMUNITY_SUPABASE_URL+'/auth/v1/token?grant_type=password',{method:'POST',headers:{'apikey':COMMUNITY_SUPABASE_KEY,'Content-Type':'application/json'},body:JSON.stringify({email:document.getElementById('adminEmail').value.trim(),password:document.getElementById('adminPassword').value})});const data=await res.json();if(!res.ok)throw new Error(data.msg||data.message||'بيانات الدخول غير صحيحة');communitySession={access_token:data.access_token,refresh_token:data.refresh_token,expires_at:Date.now()+((data.expires_in||3600)*1000)};localStorage.setItem(COMMUNITY_SESSION_KEY,JSON.stringify(communitySession));document.getElementById('adminPassword').value='';status.textContent='تم تسجيل الدخول.';setCommunityAdminUI()}catch(err){status.textContent='فشل تسجيل الدخول: '+err.message}finally{btn.disabled=false}});
+document.getElementById('adminLogoutButton').addEventListener('click',()=>{communitySession=null;localStorage.removeItem(COMMUNITY_SESSION_KEY);setCommunityAdminUI();loadCommunityFeedback()});
+document.getElementById('announcementForm').addEventListener('submit',async e=>{e.preventDefault();const input=document.getElementById('announcementMessage'),btn=e.submitter;const message=input.value.trim();if(message.length<2)return;btn.disabled=true;try{await communityRequest('announcements',{method:'POST',body:{message,is_active:true},token:communitySession.access_token,prefer:'return=minimal'});input.value='';document.getElementById('adminStatus').textContent='تمت إضافة الإعلان.';await loadAdminAnnouncements();await loadCommunityAnnouncements()}catch(err){document.getElementById('adminStatus').textContent='تعذّرت إضافة الإعلان: '+err.message}finally{btn.disabled=false}});
+if(communitySession?.expires_at&&communitySession.expires_at<Date.now()){communitySession=null;localStorage.removeItem(COMMUNITY_SESSION_KEY)}
+setCommunityAdminUI();loadCommunityAnnouncements();loadCommunityFeedback();
+
 render();
 </script></body></html>
