@@ -51,7 +51,7 @@ h1{font-size:clamp(25px,5vw,38px);margin:4px 0}
 /* Community features */
 .community-wrap{margin:0 0 18px}
 .announcement-ticker{display:flex;align-items:stretch;overflow:hidden;white-space:nowrap;direction:ltr;text-align:left;background:linear-gradient(90deg,var(--panel),#222c50 60%,var(--panel));border:1px solid color-mix(in srgb,var(--gold) 32%,transparent);border-radius:14px;padding:0;color:var(--ink);margin:0 auto 14px;max-width:1180px;width:calc(100% - 40px);position:relative;z-index:2;box-shadow:0 8px 22px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.05);cursor:pointer;-webkit-tap-highlight-color:transparent}
-.announcement-viewport{flex:1 1 auto;min-width:0;overflow:hidden;padding:11px 0;-webkit-mask-image:linear-gradient(90deg,transparent,#000 36px,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(90deg,transparent,#000 36px,#000 calc(100% - 28px),transparent)}
+.announcement-ticker.is-loading .announcement-viewport{visibility:hidden}.announcement-viewport{flex:1 1 auto;min-width:0;overflow:hidden;padding:11px 0;-webkit-mask-image:linear-gradient(90deg,transparent,#000 36px,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(90deg,transparent,#000 36px,#000 calc(100% - 28px),transparent)}
 .announcement-badge{flex:0 0 auto;order:2;display:flex;align-items:center;gap:8px;direction:rtl;padding:0 14px;background:var(--gold);color:#172039;font-weight:800;font-size:14px;letter-spacing:.2px;box-shadow:-6px 0 14px rgba(16,20,38,.35)}
 .announcement-pulse{position:relative;width:8px;height:8px;border-radius:50%;background:#172039;flex:0 0 auto}
 .announcement-pulse:after{content:'';position:absolute;inset:0;border-radius:50%;background:#172039;animation:announcement-pulse 1.8s ease-out infinite}
@@ -109,7 +109,7 @@ select,input{background:linear-gradient(180deg,rgba(255,255,255,.12),rgba(255,25
 </style></head><body><main>
 <div class="top"><div><h1 class="brand-title" dir="ltr"><span class="brand-de">Deutsch</span> <span class="brand-b2">B2</span> <span class="brand-word">Wortschatz</span></h1><div class="sub">بطاقات تفاعلية · الكلمة، المعنى، المثال وترجمته</div></div><div class="top-side"><span class="pill">Dr Deutsch · B2</span><svg class="de-map" viewBox="-4 -4 100 128" aria-hidden="true"><defs><clipPath id="deClip"><path d="M27.5,3.0 L39.9,4.5 L49.4,10.5 L51.3,16.5 L62.7,13.5 L73.2,7.5 L80.8,18.0 L82.6,27.0 L79.8,34.5 L84.5,37.5 L85.5,52.5 L88.4,60.0 L81.7,63.0 L69.3,70.5 L60.8,72.0 L64.6,79.5 L69.3,87.0 L77.0,94.5 L69.3,102.0 L67.5,111.0 L69.3,114.0 L61.7,111.0 L51.3,115.5 L42.7,117.0 L37.0,114.0 L27.5,111.0 L18.0,112.5 L17.1,106.5 L23.7,91.5 L6.7,84.0 L3.8,75.0 L4.8,64.5 L1.9,61.5 L4.8,52.5 L10.4,48.0 L12.3,40.5 L12.3,27.0 L15.2,21.0 L21.8,22.5 L27.5,18.0 L30.4,16.5Z"/></clipPath><linearGradient id="deShine" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/></linearGradient></defs><g clip-path="url(#deClip)"><rect x="0" y="0" width="92" height="40" fill="#1c1c22"/><rect x="0" y="40" width="92" height="40" fill="#dd0000"/><rect x="0" y="80" width="92" height="40" fill="#ffce00"/><rect width="92" height="120" fill="url(#deShine)"/></g><path d="M27.5,3.0 L39.9,4.5 L49.4,10.5 L51.3,16.5 L62.7,13.5 L73.2,7.5 L80.8,18.0 L82.6,27.0 L79.8,34.5 L84.5,37.5 L85.5,52.5 L88.4,60.0 L81.7,63.0 L69.3,70.5 L60.8,72.0 L64.6,79.5 L69.3,87.0 L77.0,94.5 L69.3,102.0 L67.5,111.0 L69.3,114.0 L61.7,111.0 L51.3,115.5 L42.7,117.0 L37.0,114.0 L27.5,111.0 L18.0,112.5 L17.1,106.5 L23.7,91.5 L6.7,84.0 L3.8,75.0 L4.8,64.5 L1.9,61.5 L4.8,52.5 L10.4,48.0 L12.3,40.5 L12.3,27.0 L15.2,21.0 L21.8,22.5 L27.5,18.0 L30.4,16.5Z" fill="none" stroke="#f4c95d" stroke-opacity=".75" stroke-width="1.6" stroke-linejoin="round"/></svg></div></div>
 <div class="reminder" role="note" aria-label="تذكير بالدعاء والصلاة على النبي"><div>🤲 ادعوا لي ولوالدي وللمسلمين، ولكم بالمثل.</div><div>ﷺ اللهم صلِّ وسلم وبارك على نبينا محمد ﷺ</div></div>
-<div id="announcementTicker" class="announcement-ticker" aria-label="آخر أخبار وتحديثات الموقع" aria-live="polite" title="اضغط لإيقاف الشريط أو تشغيله"><div class="announcement-badge"><span class="announcement-pulse"></span>آخر الأخبار</div><div class="announcement-viewport"><div id="announcementTrack" class="announcement-track"><span class="announcement-item">🎉 تابع آخر تحديثات Deutsch B2 Flashcards هنا.</span><span class="announcement-item">🎉 تابع آخر تحديثات Deutsch B2 Flashcards هنا.</span></div></div></div>
+<div id="announcementTicker" class="announcement-ticker is-loading" aria-label="آخر أخبار وتحديثات الموقع" aria-live="polite" title="اضغط لإيقاف الشريط أو تشغيله"><div class="announcement-badge"><span class="announcement-pulse"></span>آخر الأخبار</div><div class="announcement-viewport"><div id="announcementTrack" class="announcement-track"></div></div></div>
 
 <div class="tools"><input id="search" placeholder="ابحث بالألمانية أو بالعربية أو بكلمة قريبة من المعنى…"><select id="chapter"><option value="">كل الفصول</option></select><button class="btn" id="shuffle">خلط بطاقات هذا الفصل ↻</button><button class="btn" id="restoreOrder">↶ إرجاع الترتيب الأصلي</button></div>
 <div class="tools" style="align-items:center"><label for="shuffleFrom">خلط من رقم</label><input id="shuffleFrom" type="number" min="1" value="1" inputmode="numeric" style="width:82px;min-width:82px;flex:0 0 82px"><label for="shuffleTo">إلى رقم</label><input id="shuffleTo" type="number" min="1" value="20" inputmode="numeric" style="width:82px;min-width:82px;flex:0 0 82px"><button class="btn" id="shuffleRange">خلط النطاق المحدد ↻</button></div>
@@ -617,15 +617,16 @@ function buildAnnouncementTicker(messages){
  track.style.setProperty('--ticker-duration',duration+'s');
  void track.offsetWidth;
  track.style.animation='';
+ ticker.classList.remove('is-loading');
 }
 async function loadCommunityAnnouncements(){
  try{
   const rows=await communityRequest('announcements?select=id,message,created_at&is_active=eq.true&order=created_at.desc');
-  const messages=rows.length?rows.map(row=>row.message):['تابع هنا آخر أخبار وتحديثات الموقع — سيتم نشر الإعلانات الجديدة في هذا الشريط.'];
+  const messages=rows.length?rows.map(row=>row.message):['لا توجد تحديثات جديدة حاليًا.'];
   buildAnnouncementTicker(messages);
  }catch(err){
   console.warn('Announcements:',err.message);
-  buildAnnouncementTicker(['تابع هنا آخر أخبار وتحديثات الموقع.']);
+  buildAnnouncementTicker(['تعذّر تحميل الأخبار حاليًا.']);
  }
 }
 const announcementTicker=document.getElementById('announcementTicker');
