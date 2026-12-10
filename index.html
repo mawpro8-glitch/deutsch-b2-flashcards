@@ -45,7 +45,7 @@ h1{font-size:clamp(25px,5vw,38px);margin:4px 0}.sub{color:var(--muted);margin:5p
 
 /* Community features */
 .community-wrap{margin:0 0 18px}
-.announcement-ticker{display:none;overflow:hidden;white-space:nowrap;background:linear-gradient(90deg,#26385d,#344d76);border:1px solid rgba(244,201,93,.45);border-radius:13px;padding:11px 0;color:#fff;margin-bottom:12px}
+.announcement-ticker{display:block;overflow:hidden;white-space:nowrap;background:linear-gradient(90deg,#26385d,#344d76);border:1px solid rgba(244,201,93,.55);border-radius:13px;padding:12px 0;color:#fff;margin:0 auto 14px;max-width:1180px;width:calc(100% - 40px);position:relative;z-index:2}
 .announcement-track{display:inline-flex;gap:55px;min-width:max-content;animation:announcement-scroll 32s linear infinite;padding-inline:20px}
 .announcement-ticker:hover .announcement-track{animation-play-state:paused}
 .announcement-item:before{content:'📢 ';}
@@ -68,9 +68,10 @@ h1{font-size:clamp(25px,5vw,38px);margin:4px 0}.sub{color:var(--muted);margin:5p
 @media(max-width:560px){.community-form{grid-template-columns:1fr}.community-form textarea{grid-column:auto}.community-panel{padding:12px}}
 
 </style></head><body><main>
-
 <div class="top"><div><h1>Deutsch B2 <span style="color:var(--gold)">Wortschatz</span></h1><div class="sub">بطاقات تفاعلية · الكلمة، المعنى، المثال وترجمته</div></div><span class="pill">Dr Deutsch · B2</span></div>
 <div class="reminder" role="note" aria-label="تذكير بالدعاء والصلاة على النبي"><div>🤲 ادعوا لي ولوالدي وللمسلمين، ولكم بالمثل.</div><div>ﷺ اللهم صلِّ وسلم وبارك على نبينا محمد ﷺ</div></div>
+<div id="announcementTicker" class="announcement-ticker" aria-label="آخر أخبار وتحديثات الموقع" aria-live="polite"><div id="announcementTrack" class="announcement-track"><span class="announcement-item">🎉 تابع آخر تحديثات Deutsch B2 Flashcards هنا.</span><span class="announcement-item">🎉 تابع آخر تحديثات Deutsch B2 Flashcards هنا.</span></div></div>
+
 <div class="tools"><input id="search" placeholder="ابحث بالألمانية أو بالعربية أو بكلمة قريبة من المعنى…"><select id="chapter"><option value="">كل الفصول</option></select><button class="btn" id="shuffle">خلط بطاقات هذا الفصل ↻</button><button class="btn" id="restoreOrder">↶ إرجاع الترتيب الأصلي</button></div>
 <div class="tools" style="align-items:center"><label for="shuffleFrom">خلط من رقم</label><input id="shuffleFrom" type="number" min="1" value="1" inputmode="numeric" style="width:82px;min-width:82px;flex:0 0 82px"><label for="shuffleTo">إلى رقم</label><input id="shuffleTo" type="number" min="1" value="20" inputmode="numeric" style="width:82px;min-width:82px;flex:0 0 82px"><button class="btn" id="shuffleRange">خلط النطاق المحدد ↻</button></div>
 <section id="progressDashboard" aria-label="لوحة التقدم" style="margin:14px 0 18px;padding:14px 16px;background:linear-gradient(120deg,#1b2340,#141b31);border:1px solid #3b496d;border-radius:17px">
@@ -162,7 +163,6 @@ h1{font-size:clamp(25px,5vw,38px);margin:4px 0}.sub{color:var(--muted);margin:5p
 </section>
 
 <div class="community-wrap" aria-label="إعلانات وتواصل المجتمع">
- <div id="announcementTicker" class="announcement-ticker" aria-live="polite"><div id="announcementTrack" class="announcement-track"></div></div>
  <section class="community-panel" id="communityBoard">
   <h2>💬 اقتراحات وآراء المستخدمين</h2>
   <p class="community-muted">شارك اقتراحًا أو بلّغ عن مشكلة. المنشورات عامة وتظهر للجميع دون تسجيل.</p>
