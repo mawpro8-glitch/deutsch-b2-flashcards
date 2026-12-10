@@ -46,12 +46,12 @@ h1{font-size:clamp(25px,5vw,38px);margin:4px 0}.sub{color:var(--muted);margin:5p
 /* Community features */
 .community-wrap{margin:0 0 18px}
 .announcement-ticker{display:block;overflow:hidden;white-space:nowrap;background:linear-gradient(90deg,#26385d,#344d76);border:1px solid rgba(244,201,93,.55);border-radius:13px;padding:12px 0;color:#fff;margin:0 auto 14px;max-width:1180px;width:calc(100% - 40px);position:relative;z-index:2}
-.announcement-track{display:flex;flex-direction:row;align-items:stretch;direction:ltr;width:max-content;min-width:0;white-space:nowrap;will-change:transform;animation:announcement-scroll var(--ticker-duration,30s) linear infinite;padding:0}
-.announcement-group{display:flex;flex:0 0 auto;align-items:center;justify-content:flex-start;gap:14px;box-sizing:border-box;min-width:0;padding:0 14px 0 0;direction:ltr}
+.announcement-track{display:flex;flex-direction:row;align-items:center;direction:ltr;width:max-content;min-width:max-content;white-space:nowrap;will-change:transform;animation:announcement-scroll var(--ticker-duration,30s) linear infinite;padding:0}
+.announcement-group{display:flex;flex:0 0 max-content;align-items:center;justify-content:flex-start;gap:14px;box-sizing:border-box;width:max-content;min-width:max-content;padding:0 14px 0 0;direction:ltr}
 .announcement-ticker:hover .announcement-track{animation-play-state:paused}
 .announcement-item{display:inline-block;flex:0 0 auto;white-space:nowrap;direction:rtl}
 .announcement-item:before{content:'📢 ';}
-@keyframes announcement-scroll{from{transform:translate3d(0,0,0)}to{transform:translate3d(-50%,0,0)}}
+@keyframes announcement-scroll{from{transform:translate3d(0,0,0)}to{transform:translate3d(calc(-1 * var(--loop-distance)),0,0)}}
 .community-panel{background:var(--panel);border:1px solid rgba(255,255,255,.10);border-radius:16px;padding:15px;margin:12px 0 18px}
 .community-panel h2{font-size:20px;margin:0 0 7px}.community-muted{color:var(--muted);font-size:13px;margin:0 0 12px}
 .community-form{display:grid;grid-template-columns:1fr 1fr;gap:9px}
@@ -552,40 +552,47 @@ async function communityRequest(path,{method='GET',body=null,token=null,prefer=n
 function communityDate(value){try{return new Date(value).toLocaleString('ar-EG',{dateStyle:'medium',timeStyle:'short'})}catch(e){return ''}}
 function communityEl(tag,cls,text){const el=document.createElement(tag);if(cls)el.className=cls;if(text!==undefined)el.textContent=text;return el}
 async function loadCommunityAnnouncements(){
- const ticker=document.getElementById('announcementTicker'),track=document.getElementById('announcementTrack');
+ const ticker=document.getElementById('announcementTicker');
+ const track=document.getElementById('announcementTrack');
  try{
   const rows=await communityRequest('announcements?select=id,message,created_at&is_active=eq.true&order=created_at.desc');
   const messages=rows.length?rows.map(row=>row.message):['تابع هنا آخر أخبار وتحديثات الموقع — سيتم نشر الإعلانات الجديدة في هذا الشريط.'];
   ticker.style.display='block';
-  track.replaceChildren();
-  const makeGroup=()=>{
-   const group=communityEl('div','announcement-group');
-   let index=0;
-   group.appendChild(communityEl('span','announcement-item',messages[index++ % messages.length]));
-   track.appendChild(group);
-   const targetWidth=Math.max(ticker.clientWidth*1.15,500);
-   while(group.scrollWidth<targetWidth){
-    group.appendChild(communityEl('span','announcement-item',messages[index++ % messages.length]));
-   }
-   track.removeChild(group);
-   return group;
-  };
-  const first=makeGroup(),second=first.cloneNode(true);
-  track.append(first,second);
-  const distance=first.getBoundingClientRect().width;
-  const duration=Math.max(18,distance/65);
-  track.style.setProperty('--ticker-duration',duration+'s');
   track.style.animation='none';
+  track.replaceChildren();
+
+  const first=communityEl('div','announcement-group');
+  let i=0;
+  const addNext=()=>first.appendChild(communityEl('span','announcement-item',messages[i++ % messages.length]));
+
+  // Fill one complete sequence to at least the visible width, preventing a blank section.
+  track.appendChild(first);
+  addNext();
+  while(first.getBoundingClientRect().width < ticker.clientWidth + 120) addNext();
+
+  // The second group is an exact clone: its first item follows the last item with only the small CSS gap.
+  const second=first.cloneNode(true);
+  track.append(first,second);
+
+  const loopDistance=first.getBoundingClientRect().width;
+  const duration=Math.max(18,loopDistance/65);
+  track.style.setProperty('--loop-distance',loopDistance+'px');
+  track.style.setProperty('--ticker-duration',duration+'s');
   void track.offsetWidth;
   track.style.animation='';
  }catch(err){
   console.warn('Announcements:',err.message);
-  const messages=['تابع هنا آخر أخبار وتحديثات الموقع.'];
   ticker.style.display='block';
+  track.style.animation='none';
   track.replaceChildren();
-  const group=communityEl('div','announcement-group');
-  for(let i=0;i<8;i++) group.appendChild(communityEl('span','announcement-item',messages[0]));
-  track.append(group,group.cloneNode(true));
+  const first=communityEl('div','announcement-group');
+  for(let i=0;i<8;i++) first.appendChild(communityEl('span','announcement-item','تابع هنا آخر أخبار وتحديثات الموقع.'));
+  const second=first.cloneNode(true);
+  track.append(first,second);
+  const loopDistance=first.getBoundingClientRect().width;
+  track.style.setProperty('--loop-distance',loopDistance+'px');
+  track.style.setProperty('--ticker-duration',Math.max(18,loopDistance/65)+'s');
+  track.style.animation='';
  }
 }
 async function loadCommunityFeedback(){
