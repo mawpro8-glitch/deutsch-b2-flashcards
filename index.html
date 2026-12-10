@@ -15,7 +15,12 @@
 :root{--bg:#101426;--panel:#1b2340;--ink:#f7f7fb;--muted:#aeb8d3;--gold:#f4c95d;--cyan:#62d6d0;--pink:#ff8fb1}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 15% 5%,#27365f 0,transparent 35%),var(--bg);color:var(--ink);font-family:system-ui,"Segoe UI",Tahoma,Arial}
 main{max-width:900px;margin:auto;padding:24px 16px 42px}.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
-h1{font-size:clamp(25px,5vw,38px);margin:4px 0}.sub{color:var(--muted);margin:5px 0 20px}
+h1{font-size:clamp(25px,5vw,38px);margin:4px 0}
+.brand-title{display:flex;flex-direction:row;justify-content:flex-start;align-items:baseline;direction:ltr;unicode-bidi:isolate;text-align:left;gap:.22em;letter-spacing:.01em;line-height:1.2;width:max-content;max-width:100%;white-space:nowrap}
+.brand-title span{display:inline-block;text-shadow:0 1px 2px rgba(0,0,0,.22)}
+.brand-de{color:#252936;-webkit-text-stroke:.65px #d9d4c7;text-shadow:0 1px 0 rgba(255,255,255,.45),0 0 7px rgba(222,190,125,.22)!important}
+.brand-b2{color:#d94b52;text-shadow:0 0 5px rgba(217,75,82,.18)!important}
+.brand-word{color:#e8c45e;text-shadow:0 0 6px rgba(232,196,94,.24)!important}.sub{color:var(--muted);margin:5px 0 20px}
 .reminder{margin:10px 0 18px;padding:12px 16px;text-align:center;border:1px solid #8d7540;border-radius:15px;background:linear-gradient(110deg,#293452,#3a3150);color:#fff0c2;font-size:15px;font-weight:750;line-height:1.9;box-shadow:0 5px 18px #0003}.reminder div+div{color:#f4c95d}
 .pill{background:#293452;color:var(--gold);padding:7px 12px;border-radius:99px;font-size:13px}
 .tools{display:flex;gap:9px;flex-wrap:wrap;margin:15px 0}.tools input,.tools select{background:#1b2340;color:white;border:1px solid #3b496d;border-radius:12px;padding:11px;min-width:416px}
@@ -52,7 +57,7 @@ h1{font-size:clamp(25px,5vw,38px);margin:4px 0}.sub{color:var(--muted);margin:5p
 .announcement-pulse:after{content:'';position:absolute;inset:0;border-radius:50%;background:#172039;animation:announcement-pulse 1.8s ease-out infinite}
 .announcement-track{display:flex;flex-direction:row;align-items:center;direction:ltr;width:max-content;min-width:max-content;white-space:nowrap;will-change:transform;animation:announcement-scroll var(--ticker-duration,30s) linear infinite;padding:0;transform:translate3d(0,0,0)}
 .announcement-group{display:flex;flex:0 0 auto;align-items:center;justify-content:flex-start;gap:0;box-sizing:border-box;width:max-content;min-width:max-content;padding:0;direction:rtl;white-space:nowrap}
-.announcement-ticker:hover .announcement-track,.announcement-ticker.paused .announcement-track{animation-play-state:paused}
+.announcement-ticker.paused .announcement-track{animation-play-state:paused}
 .announcement-ticker.paused .announcement-pulse:after{animation:none;opacity:0}
 .announcement-item{display:inline-flex;align-items:center;flex:0 0 auto;white-space:nowrap;direction:rtl;padding:0 0 0 18px;font-size:15px;font-weight:600;line-height:1.5}
 .announcement-item:after{content:'';flex:0 0 auto;width:6px;height:6px;margin-inline-start:18px;border-radius:50%;background:var(--gold);box-shadow:0 0 8px color-mix(in srgb,var(--gold) 60%,transparent)}
@@ -102,7 +107,7 @@ select,input{background:linear-gradient(180deg,rgba(255,255,255,.12),rgba(255,25
 @media(hover:hover) and (pointer:fine){.reminder,.ai-panel,.community-panel,section:has(.progress){-webkit-backdrop-filter:blur(14px) saturate(150%);backdrop-filter:blur(14px) saturate(150%)}}
 @media(prefers-reduced-motion:reduce){.progress:after{animation:none;display:none}}
 </style></head><body><main>
-<div class="top"><div><h1>Deutsch B2 <span style="color:var(--gold)">Wortschatz</span></h1><div class="sub">بطاقات تفاعلية · الكلمة، المعنى، المثال وترجمته</div></div><div class="top-side"><span class="pill">Dr Deutsch · B2</span><svg class="de-map" viewBox="-4 -4 100 128" aria-hidden="true"><defs><clipPath id="deClip"><path d="M27.5,3.0 L39.9,4.5 L49.4,10.5 L51.3,16.5 L62.7,13.5 L73.2,7.5 L80.8,18.0 L82.6,27.0 L79.8,34.5 L84.5,37.5 L85.5,52.5 L88.4,60.0 L81.7,63.0 L69.3,70.5 L60.8,72.0 L64.6,79.5 L69.3,87.0 L77.0,94.5 L69.3,102.0 L67.5,111.0 L69.3,114.0 L61.7,111.0 L51.3,115.5 L42.7,117.0 L37.0,114.0 L27.5,111.0 L18.0,112.5 L17.1,106.5 L23.7,91.5 L6.7,84.0 L3.8,75.0 L4.8,64.5 L1.9,61.5 L4.8,52.5 L10.4,48.0 L12.3,40.5 L12.3,27.0 L15.2,21.0 L21.8,22.5 L27.5,18.0 L30.4,16.5Z"/></clipPath><linearGradient id="deShine" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/></linearGradient></defs><g clip-path="url(#deClip)"><rect x="0" y="0" width="92" height="40" fill="#1c1c22"/><rect x="0" y="40" width="92" height="40" fill="#dd0000"/><rect x="0" y="80" width="92" height="40" fill="#ffce00"/><rect width="92" height="120" fill="url(#deShine)"/></g><path d="M27.5,3.0 L39.9,4.5 L49.4,10.5 L51.3,16.5 L62.7,13.5 L73.2,7.5 L80.8,18.0 L82.6,27.0 L79.8,34.5 L84.5,37.5 L85.5,52.5 L88.4,60.0 L81.7,63.0 L69.3,70.5 L60.8,72.0 L64.6,79.5 L69.3,87.0 L77.0,94.5 L69.3,102.0 L67.5,111.0 L69.3,114.0 L61.7,111.0 L51.3,115.5 L42.7,117.0 L37.0,114.0 L27.5,111.0 L18.0,112.5 L17.1,106.5 L23.7,91.5 L6.7,84.0 L3.8,75.0 L4.8,64.5 L1.9,61.5 L4.8,52.5 L10.4,48.0 L12.3,40.5 L12.3,27.0 L15.2,21.0 L21.8,22.5 L27.5,18.0 L30.4,16.5Z" fill="none" stroke="#f4c95d" stroke-opacity=".75" stroke-width="1.6" stroke-linejoin="round"/></svg></div></div>
+<div class="top"><div><h1 class="brand-title" dir="ltr"><span class="brand-de">Deutsch</span> <span class="brand-b2">B2</span> <span class="brand-word">Wortschatz</span></h1><div class="sub">بطاقات تفاعلية · الكلمة، المعنى، المثال وترجمته</div></div><div class="top-side"><span class="pill">Dr Deutsch · B2</span><svg class="de-map" viewBox="-4 -4 100 128" aria-hidden="true"><defs><clipPath id="deClip"><path d="M27.5,3.0 L39.9,4.5 L49.4,10.5 L51.3,16.5 L62.7,13.5 L73.2,7.5 L80.8,18.0 L82.6,27.0 L79.8,34.5 L84.5,37.5 L85.5,52.5 L88.4,60.0 L81.7,63.0 L69.3,70.5 L60.8,72.0 L64.6,79.5 L69.3,87.0 L77.0,94.5 L69.3,102.0 L67.5,111.0 L69.3,114.0 L61.7,111.0 L51.3,115.5 L42.7,117.0 L37.0,114.0 L27.5,111.0 L18.0,112.5 L17.1,106.5 L23.7,91.5 L6.7,84.0 L3.8,75.0 L4.8,64.5 L1.9,61.5 L4.8,52.5 L10.4,48.0 L12.3,40.5 L12.3,27.0 L15.2,21.0 L21.8,22.5 L27.5,18.0 L30.4,16.5Z"/></clipPath><linearGradient id="deShine" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/></linearGradient></defs><g clip-path="url(#deClip)"><rect x="0" y="0" width="92" height="40" fill="#1c1c22"/><rect x="0" y="40" width="92" height="40" fill="#dd0000"/><rect x="0" y="80" width="92" height="40" fill="#ffce00"/><rect width="92" height="120" fill="url(#deShine)"/></g><path d="M27.5,3.0 L39.9,4.5 L49.4,10.5 L51.3,16.5 L62.7,13.5 L73.2,7.5 L80.8,18.0 L82.6,27.0 L79.8,34.5 L84.5,37.5 L85.5,52.5 L88.4,60.0 L81.7,63.0 L69.3,70.5 L60.8,72.0 L64.6,79.5 L69.3,87.0 L77.0,94.5 L69.3,102.0 L67.5,111.0 L69.3,114.0 L61.7,111.0 L51.3,115.5 L42.7,117.0 L37.0,114.0 L27.5,111.0 L18.0,112.5 L17.1,106.5 L23.7,91.5 L6.7,84.0 L3.8,75.0 L4.8,64.5 L1.9,61.5 L4.8,52.5 L10.4,48.0 L12.3,40.5 L12.3,27.0 L15.2,21.0 L21.8,22.5 L27.5,18.0 L30.4,16.5Z" fill="none" stroke="#f4c95d" stroke-opacity=".75" stroke-width="1.6" stroke-linejoin="round"/></svg></div></div>
 <div class="reminder" role="note" aria-label="تذكير بالدعاء والصلاة على النبي"><div>🤲 ادعوا لي ولوالدي وللمسلمين، ولكم بالمثل.</div><div>ﷺ اللهم صلِّ وسلم وبارك على نبينا محمد ﷺ</div></div>
 <div id="announcementTicker" class="announcement-ticker" aria-label="آخر أخبار وتحديثات الموقع" aria-live="polite" title="اضغط لإيقاف الشريط أو تشغيله"><div class="announcement-badge"><span class="announcement-pulse"></span>آخر الأخبار</div><div class="announcement-viewport"><div id="announcementTrack" class="announcement-track"><span class="announcement-item">🎉 تابع آخر تحديثات Deutsch B2 Flashcards هنا.</span><span class="announcement-item">🎉 تابع آخر تحديثات Deutsch B2 Flashcards هنا.</span></div></div></div>
 
@@ -623,7 +628,24 @@ async function loadCommunityAnnouncements(){
   buildAnnouncementTicker(['تابع هنا آخر أخبار وتحديثات الموقع.']);
  }
 }
-document.getElementById('announcementTicker').addEventListener('click',e=>e.currentTarget.classList.toggle('paused'));
+const announcementTicker=document.getElementById('announcementTicker');
+const setAnnouncementTickerPaused=paused=>{
+ announcementTicker.classList.toggle('paused',paused);
+};
+// النقر/اللمس على الشريط نفسه، بما فيه عبارة «آخر الأخبار»، يبدّل الحالة.
+announcementTicker.addEventListener('click',()=>{
+ setAnnouncementTickerPaused(!announcementTicker.classList.contains('paused'));
+});
+// أي تفاعل يبدأ خارج الشريط يعيد تشغيله فورًا.
+const resumeTickerFromOutside=e=>{
+ if(!announcementTicker.contains(e.target)) setAnnouncementTickerPaused(false);
+};
+document.addEventListener('pointerdown',resumeTickerFromOutside,{capture:true,passive:true});
+document.addEventListener('touchstart',resumeTickerFromOutside,{capture:true,passive:true});
+// إذا بدأ السحب من الشريط نفسه ثم تحوّل إلى تمرير للصفحة، شغّل الحركة أيضًا.
+document.addEventListener('touchmove',()=>setAnnouncementTickerPaused(false),{capture:true,passive:true});
+document.addEventListener('wheel',()=>setAnnouncementTickerPaused(false),{capture:true,passive:true});
+window.addEventListener('scroll',()=>setAnnouncementTickerPaused(false),{capture:true,passive:true});
 let tickerResizeFrame=0;
 window.addEventListener('resize',()=>{
  cancelAnimationFrame(tickerResizeFrame);
