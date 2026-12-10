@@ -47,11 +47,11 @@ h1{font-size:clamp(25px,5vw,38px);margin:4px 0}.sub{color:var(--muted);margin:5p
 .community-wrap{margin:0 0 18px}
 .announcement-ticker{display:block;overflow:hidden;white-space:nowrap;background:linear-gradient(90deg,#26385d,#344d76);border:1px solid rgba(244,201,93,.55);border-radius:13px;padding:12px 0;color:#fff;margin:0 auto 14px;max-width:1180px;width:calc(100% - 40px);position:relative;z-index:2}
 .announcement-track{display:flex;flex-direction:row;align-items:center;direction:ltr;width:max-content;min-width:max-content;white-space:nowrap;will-change:transform;animation:announcement-scroll var(--ticker-duration,30s) linear infinite;padding:0;transform:translate3d(0,0,0)}
-.announcement-group{display:flex;flex:0 0 auto;align-items:center;justify-content:flex-start;gap:8px;box-sizing:border-box;width:max-content;min-width:max-content;padding:0 6px 0 0;direction:ltr;white-space:nowrap}
+.announcement-group{display:flex;flex:0 0 auto;align-items:center;justify-content:flex-start;gap:0;box-sizing:border-box;width:max-content;min-width:max-content;padding:0;direction:rtl;white-space:nowrap}
 .announcement-ticker:hover .announcement-track{animation-play-state:paused}
-.announcement-item{display:inline-block;flex:0 0 auto;white-space:nowrap;direction:rtl}
+.announcement-item{display:inline-block;flex:0 0 auto;white-space:nowrap;direction:rtl;padding:0 22px}
 .announcement-item:before{content:'📢 ';}
-@keyframes announcement-scroll{from{transform:translate3d(0,0,0)}to{transform:translate3d(-50%,0,0)}}
+@keyframes announcement-scroll{from{transform:translate3d(-50%,0,0)}to{transform:translate3d(0,0,0)}}
 .community-panel{background:var(--panel);border:1px solid rgba(255,255,255,.10);border-radius:16px;padding:15px;margin:12px 0 18px}
 .community-panel h2{font-size:20px;margin:0 0 7px}.community-muted{color:var(--muted);font-size:13px;margin:0 0 12px}
 .community-form{display:grid;grid-template-columns:1fr 1fr;gap:9px}
@@ -551,6 +551,7 @@ async function communityRequest(path,{method='GET',body=null,token=null,prefer=n
 }
 function communityDate(value){try{return new Date(value).toLocaleString('ar-EG',{dateStyle:'medium',timeStyle:'short'})}catch(e){return ''}}
 function communityEl(tag,cls,text){const el=document.createElement(tag);if(cls)el.className=cls;if(text!==undefined)el.textContent=text;return el}
+let tickerMessages=[],tickerLastWidth=0;
 function buildAnnouncementTicker(messages){
  const ticker=document.getElementById('announcementTicker');
  const track=document.getElementById('announcementTrack');
@@ -561,11 +562,14 @@ function buildAnnouncementTicker(messages){
  // Build one sequence wider than the visible ticker, then duplicate it exactly.
  const first=communityEl('div','announcement-group');
  track.appendChild(first);
- let i=0;
+ tickerMessages=messages.slice();
+ tickerLastWidth=ticker.clientWidth;
  const minWidth=ticker.clientWidth+8;
- while(first.getBoundingClientRect().width<minWidth && i<500){
-  first.appendChild(communityEl('span','announcement-item',messages[i++%messages.length]));
- }
+ let rounds=0;
+ do{
+  messages.forEach(msg=>first.appendChild(communityEl('span','announcement-item',msg)));
+  rounds++;
+ }while(first.getBoundingClientRect().width<minWidth && rounds<50);
  // Ensure the sequence is measurable before cloning.
  const second=first.cloneNode(true);
  track.appendChild(second);
@@ -591,8 +595,9 @@ let tickerResizeFrame=0;
 window.addEventListener('resize',()=>{
  cancelAnimationFrame(tickerResizeFrame);
  tickerResizeFrame=requestAnimationFrame(()=>{
-  const items=[...document.querySelectorAll('#announcementTrack .announcement-group:first-child .announcement-item')].map(el=>el.textContent);
-  if(items.length)buildAnnouncementTicker(items);
+  const ticker=document.getElementById('announcementTicker');
+  if(!tickerMessages.length||!ticker||ticker.clientWidth===tickerLastWidth)return;
+  buildAnnouncementTicker(tickerMessages);
  });
 });
 async function loadCommunityFeedback(){
