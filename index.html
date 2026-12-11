@@ -109,7 +109,22 @@ select,input{background:linear-gradient(180deg,rgba(255,255,255,.12),rgba(255,25
 
 @media(hover:hover) and (pointer:fine){.reminder,.ai-panel,.community-panel,section:has(.progress){-webkit-backdrop-filter:blur(14px) saturate(150%);backdrop-filter:blur(14px) saturate(150%)}}
 @media(prefers-reduced-motion:reduce){.progress:after{animation:none;display:none}}
-</style></head><body><main>
+</style><style id="pen-input">
+.pen-wrap{position:relative;display:block}
+.pen-wrap>input,.pen-wrap>textarea{padding-left:50px!important;box-sizing:border-box;width:100%}
+.pen-btn{position:absolute;left:7px;top:7px;width:36px;height:36px;border-radius:10px;border:1px solid rgba(244,201,93,.45);background:linear-gradient(180deg,rgba(255,255,255,.2),rgba(255,255,255,.05));color:var(--gold);font-size:18px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:inset 0 1px 0 rgba(255,255,255,.3);touch-action:manipulation;z-index:2}
+.pen-wrap>input+.pen-btn{top:50%;transform:translateY(-50%)}
+.pen-overlay{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(8,11,24,.72);overscroll-behavior:contain}
+.pen-overlay[hidden]{display:none}
+.pen-sheet{width:min(820px,100%);background:linear-gradient(180deg,#26325a,#1b2340);border:1px solid rgba(244,201,93,.35);border-top-color:rgba(255,236,180,.55);border-radius:20px;padding:16px;box-shadow:0 24px 60px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.2);color:var(--ink)}
+.pen-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap}
+.pen-head small{color:var(--muted)}
+#penCanvas{display:block;width:100%;height:260px;border-radius:14px;background:#fbf8ef repeating-linear-gradient(180deg,transparent 0 51px,rgba(27,35,64,.13) 51px 52px);touch-action:none;cursor:crosshair;-webkit-user-select:none;user-select:none}
+.pen-status{min-height:22px;margin:8px 2px;color:var(--muted);font-size:14px}
+.pen-actions{display:flex;gap:8px;flex-wrap:wrap}
+@media(max-width:600px){#penCanvas{height:210px}}
+</style>
+</head><body><main>
 <div class="top"><div><h1 class="brand-title" dir="ltr"><span class="brand-de">Deutsch</span> <span class="brand-b2">B2</span> <span class="brand-word">Wortschatz</span></h1><div class="sub">بطاقات تفاعلية · الكلمة، المعنى، المثال وترجمته</div></div><div class="top-side"><span class="pill">Dr Deutsch · B2</span><svg class="de-map" viewBox="-4 -4 100 128" aria-hidden="true"><defs><clipPath id="deClip"><path d="M27.5,3.0 L39.9,4.5 L49.4,10.5 L51.3,16.5 L62.7,13.5 L73.2,7.5 L80.8,18.0 L82.6,27.0 L79.8,34.5 L84.5,37.5 L85.5,52.5 L88.4,60.0 L81.7,63.0 L69.3,70.5 L60.8,72.0 L64.6,79.5 L69.3,87.0 L77.0,94.5 L69.3,102.0 L67.5,111.0 L69.3,114.0 L61.7,111.0 L51.3,115.5 L42.7,117.0 L37.0,114.0 L27.5,111.0 L18.0,112.5 L17.1,106.5 L23.7,91.5 L6.7,84.0 L3.8,75.0 L4.8,64.5 L1.9,61.5 L4.8,52.5 L10.4,48.0 L12.3,40.5 L12.3,27.0 L15.2,21.0 L21.8,22.5 L27.5,18.0 L30.4,16.5Z"/></clipPath><linearGradient id="deShine" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/></linearGradient></defs><g clip-path="url(#deClip)"><rect x="0" y="0" width="92" height="40" fill="#1c1c22"/><rect x="0" y="40" width="92" height="40" fill="#dd0000"/><rect x="0" y="80" width="92" height="40" fill="#ffce00"/><rect width="92" height="120" fill="url(#deShine)"/></g><path d="M27.5,3.0 L39.9,4.5 L49.4,10.5 L51.3,16.5 L62.7,13.5 L73.2,7.5 L80.8,18.0 L82.6,27.0 L79.8,34.5 L84.5,37.5 L85.5,52.5 L88.4,60.0 L81.7,63.0 L69.3,70.5 L60.8,72.0 L64.6,79.5 L69.3,87.0 L77.0,94.5 L69.3,102.0 L67.5,111.0 L69.3,114.0 L61.7,111.0 L51.3,115.5 L42.7,117.0 L37.0,114.0 L27.5,111.0 L18.0,112.5 L17.1,106.5 L23.7,91.5 L6.7,84.0 L3.8,75.0 L4.8,64.5 L1.9,61.5 L4.8,52.5 L10.4,48.0 L12.3,40.5 L12.3,27.0 L15.2,21.0 L21.8,22.5 L27.5,18.0 L30.4,16.5Z" fill="none" stroke="#f4c95d" stroke-opacity=".75" stroke-width="1.6" stroke-linejoin="round"/></svg></div></div>
 <div class="reminder" role="note" aria-label="تذكير بالدعاء والصلاة على النبي"><div>🤲 ادعوا لي ولوالدي وللمسلمين، ولكم بالمثل.</div><div>ﷺ اللهم صلِّ وسلم وبارك على نبينا محمد ﷺ</div></div>
 <div id="announcementTicker" class="announcement-ticker is-loading" aria-label="آخر أخبار وتحديثات الموقع" aria-live="polite" title="اضغط لإيقاف الشريط أو تشغيله"><div class="announcement-badge"><span class="announcement-pulse"></span>آخر الأخبار</div><div class="announcement-viewport"><div id="announcementTrack" class="announcement-track"></div></div></div>
@@ -731,4 +746,95 @@ if(communitySession?.expires_at&&communitySession.expires_at<Date.now()){communi
 setCommunityAdminUI();loadCommunityAnnouncements();loadCommunityFeedback();
 
 render();
-</script></body></html>
+</script><script id="pen-input-js">
+(()=>{
+const TARGETS='#myWordSentence,#quizAnswer,#batchQuizList input[type="text"],#batchQuizList textarea';
+const pad=document.createElement('div');pad.className='pen-overlay';pad.hidden=true;pad.innerHTML='<div class="pen-sheet" role="dialog" aria-label="الكتابة بالقلم"><div class="pen-head"><b>✍️ اكتب بالقلم</b><small id="penHint"></small></div><canvas id="penCanvas"></canvas><div class="pen-status" id="penStatus"></div><div class="pen-actions"><button class="btn primary" id="penDone" type="button">✓ حوّل إلى نص</button><button class="btn" id="penUndo" type="button">↶ تراجع</button><button class="btn" id="penClear" type="button">مسح</button><button class="btn" id="penCancel" type="button">إلغاء</button></div></div>';
+document.body.appendChild(pad);
+const cv=pad.querySelector('#penCanvas'),ctx=cv.getContext('2d'),st=pad.querySelector('#penStatus');
+let target=null,strokes=[],cur=null,penSeen=false,busy=false;
+
+function langFor(el){
+ const qd=typeof quizDirection!=='undefined'?quizDirection:'de-ar';
+ if(el.id==='myWordSentence')return 'de';
+ if(el.id==='quizAnswer')return qd==='de-ar'?'ar':'de';
+ if(/^batchWord/.test(el.id))return qd==='de-ar'?'ar':'de';
+ return /[\u0600-\u06FF]/.test(el.placeholder||'')?'ar':'de';
+}
+function attach(el){
+ if(el.dataset.pen)return;el.dataset.pen='1';
+ el.setAttribute('lang',langFor(el));
+ const w=document.createElement('span');w.className='pen-wrap';
+ el.parentNode.insertBefore(w,el);w.appendChild(el);
+ const b=document.createElement('button');b.type='button';b.className='pen-btn';b.textContent='✍️';b.title='اكتب بالقلم';b.setAttribute('aria-label','اكتب بالقلم');
+ b.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();open(el);});
+ w.appendChild(b);
+}
+function scan(){document.querySelectorAll(TARGETS).forEach(attach);}
+scan();new MutationObserver(scan).observe(document.body,{childList:true,subtree:true});
+document.addEventListener('focusin',e=>{if(e.target.dataset&&e.target.dataset.pen)e.target.setAttribute('lang',langFor(e.target));});
+
+function size(){const r=cv.getBoundingClientRect(),d=window.devicePixelRatio||1;cv.width=Math.round(r.width*d);cv.height=Math.round(r.height*d);ctx.setTransform(d,0,0,d,0,0);redraw();}
+function seg(c,a,b,ink){c.strokeStyle=ink;c.lineCap='round';c.lineJoin='round';c.lineWidth=2.2+(b[2]||.5)*2.6;c.beginPath();c.moveTo(a[0],a[1]);c.lineTo(b[0],b[1]);c.stroke();}
+function drawStroke(c,s,ink,dx=0,dy=0){const m=p=>[p[0]-dx,p[1]-dy,p[2]];if(s.length===1){seg(c,m(s[0]),[s[0][0]-dx+.1,s[0][1]-dy,s[0][2]],ink);return;}for(let i=1;i<s.length;i++)seg(c,m(s[i-1]),m(s[i]),ink);}
+function redraw(){ctx.clearRect(0,0,cv.width,cv.height);strokes.forEach(s=>drawStroke(ctx,s,'#1b2340'));}
+function pt(e){const r=cv.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top,e.pointerType==='pen'?(e.pressure||.5):.5];}
+
+cv.addEventListener('pointerdown',e=>{
+ if(e.pointerType==='pen')penSeen=true;
+ if(penSeen&&e.pointerType==='touch')return; // تجاهل راحة اليد بعد استخدام القلم
+ e.preventDefault();cv.setPointerCapture(e.pointerId);cur=[pt(e)];cur.id=e.pointerId;strokes.push(cur);redraw();
+});
+cv.addEventListener('pointermove',e=>{
+ if(!cur||e.pointerId!==cur.id)return;e.preventDefault();
+ const evs=e.getCoalescedEvents?e.getCoalescedEvents():[e];
+ for(const ev of evs){const p=pt(ev);seg(ctx,cur[cur.length-1],p,'#1b2340');cur.push(p);}
+});
+const end=e=>{if(cur&&e.pointerId===cur.id)cur=null;};
+cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);
+
+function open(el){
+ target=el;strokes=[];cur=null;st.textContent='';
+ pad.querySelector('#penHint').textContent=langFor(el)==='ar'?'اكتب بالعربية':'Schreib auf Deutsch';
+ pad.hidden=false;document.documentElement.style.overflow='hidden';
+ requestAnimationFrame(size);
+}
+function close(){pad.hidden=true;document.documentElement.style.overflow='';target=null;busy=false;}
+pad.querySelector('#penCancel').onclick=close;
+pad.addEventListener('click',e=>{if(e.target===pad)close();});
+pad.querySelector('#penClear').onclick=()=>{strokes=[];redraw();st.textContent='';};
+pad.querySelector('#penUndo').onclick=()=>{strokes.pop();redraw();};
+window.addEventListener('resize',()=>{if(!pad.hidden)size();});
+
+function exportImage(){
+ let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
+ strokes.forEach(s=>s.forEach(p=>{x0=Math.min(x0,p[0]);y0=Math.min(y0,p[1]);x1=Math.max(x1,p[0]);y1=Math.max(y1,p[1]);}));
+ const pad2=20;x0-=pad2;y0-=pad2;x1+=pad2;y1+=pad2;
+ const k=2,o=document.createElement('canvas');o.width=Math.ceil((x1-x0)*k);o.height=Math.ceil((y1-y0)*k);
+ const c=o.getContext('2d');c.fillStyle='#fff';c.fillRect(0,0,o.width,o.height);c.scale(k,k);
+ strokes.forEach(s=>drawStroke(c,s,'#000',x0,y0));
+ return o.toDataURL('image/png').split(',')[1];
+}
+pad.querySelector('#penDone').onclick=async()=>{
+ if(busy)return;
+ if(!strokes.length){st.textContent='اكتب شيئًا أولًا.';return;}
+ const key=(document.getElementById('geminiApiKey')?.value||'').trim();
+ if(!key){st.textContent='تحويل الكتابة إلى نص يحتاج مفتاح Gemini. أضفه من إعدادات Gemini في الصفحة.';return;}
+ busy=true;const btn=pad.querySelector('#penDone');btn.disabled=true;st.textContent='جارٍ قراءة خطك…';
+ const lang=langFor(target)==='ar'?'Arabic':'German';
+ const prompt='Transcribe the handwritten text in this image EXACTLY as written. The text is most likely in '+lang+' (it may also be German or Arabic). Do NOT correct spelling, grammar, capitalization, umlauts (ä ö ü ß), Arabic letters or punctuation: if the writer made a mistake, keep the mistake. When a letter is unclear, choose what it visually looks like, not the word that would be correct. Return only the transcribed text, with no quotes and no explanation. If nothing is legible, return an empty response.';
+ try{
+  const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},body:JSON.stringify({contents:[{parts:[{text:prompt},{inline_data:{mime_type:'image/png',data:exportImage()}}]}],generationConfig:{temperature:0,maxOutputTokens:300}})});
+  const data=await r.json().catch(()=>({}));
+  if(!r.ok)throw new Error(data?.error?.message||('HTTP '+r.status));
+  const text=(data?.candidates?.[0]?.content?.parts||[]).map(p=>p.text||'').join('').trim().replace(/^["“„«]|["”»]$/g,'');
+  if(!text)throw new Error('لم أستطع قراءة الكتابة، جرّب بخط أوضح.');
+  const el=target;el.value=el.value.trim()?el.value.replace(/\s+$/,'')+' '+text:text;
+  el.dispatchEvent(new Event('input',{bubbles:true}));
+  close();
+ }catch(err){st.textContent='تعذّر التحويل: '+err.message;busy=false;}
+ finally{btn.disabled=false;}
+};
+})();
+</script>
+</body></html>
