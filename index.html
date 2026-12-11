@@ -839,7 +839,7 @@ function attach(el){
  w.appendChild(b);
 }
 function scan(){document.querySelectorAll(TARGETS).forEach(attach);}
-scan();new MutationObserver(scan).observe(document.body,{childList:true,subtree:true});
+scan();let _penScanQ=0;new MutationObserver(()=>{if(_penScanQ)return;_penScanQ=requestAnimationFrame(()=>{_penScanQ=0;scan();});}).observe(document.body,{childList:true,subtree:true});
 document.addEventListener('focusin',e=>{if(e.target.dataset&&e.target.dataset.pen)e.target.setAttribute('lang',langFor(e.target));});
 
 function size(){const r=cv.getBoundingClientRect(),d=window.devicePixelRatio||1;cv.width=Math.round(r.width*d);cv.height=Math.round(r.height*d);ctx.setTransform(d,0,0,d,0,0);redraw();}
@@ -1628,5 +1628,22 @@ window.celebrateGoal=function(streakDays,doneToday){
  let t=0;(function f(){t++;c.clearRect(0,0,innerWidth,innerHeight);ps.forEach(p=>{p.vy+=.32;p.vx*=.99;p.x+=p.vx;p.y+=p.vy;p.a+=p.s;c.save();c.translate(p.x,p.y);c.rotate(p.a);c.fillStyle=p.c;c.globalAlpha=Math.max(0,1-t/170);c.fillRect(-p.r/2,-p.r/4,p.r,p.r/2);c.restore();});if(t<170&&document.body.contains(w))requestAnimationFrame(f);})();
 };
 })();
+</script>
+<style id="perf-fix">
+/* تحسين الأداء أثناء السكرول — لا يغيّر الشكل ولا السلوك */
+body:before{transform:translateZ(0)}
+/* البلور الكبير على اللوحات هو أكبر سبب للتقطيع على الكمبيوتر؛ الخلفية الزجاجية تبقى كما هي */
+@media(hover:hover) and (pointer:fine){.reminder,.ai-panel,.community-panel,section:has(.progress){-webkit-backdrop-filter:none!important;backdrop-filter:none!important}}
+/* إيقاف الحركات الزخرفية مؤقتًا أثناء السكرول فقط (تكمل تلقائيًا بعد التوقف) */
+html.is-scrolling .progress:after,
+html.is-scrolling #overallKnownBar:after,
+html.is-scrolling .announcement-pulse:after,
+html.is-scrolling .active-visitors.is-live .active-visitors-dot{animation-play-state:paused!important}
+/* لا ترسم مشاركات المجتمع خارج الشاشة */
+.community-post{content-visibility:auto;contain-intrinsic-size:auto 110px}
+</style>
+<script id="perf-fix-js">
+(()=>{const r=document.documentElement;let t=0;
+addEventListener('scroll',()=>{if(!r.classList.contains('is-scrolling'))r.classList.add('is-scrolling');clearTimeout(t);t=setTimeout(()=>r.classList.remove('is-scrolling'),150);},{passive:true,capture:true});})();
 </script>
 </body></html>
