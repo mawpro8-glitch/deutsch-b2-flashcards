@@ -11,6 +11,8 @@
   gtag('config', 'G-8K35JKY609');
 </script>
 <title>Deutsch B2 · Flashcards</title>
+<script>window.__deferredInstall=null;addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.__deferredInstall=e;try{dispatchEvent(new Event('pwa-ready'))}catch(_){}});</script>
+
 <link rel="manifest" href="manifest.json"><meta name="theme-color" content="#101426"><link rel="icon" href="icon-192.png" type="image/png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Deutsch B2">
 <style>
 :root{--bg:#101426;--panel:#1b2340;--ink:#f7f7fb;--muted:#aeb8d3;--gold:#f4c95d;--cyan:#62d6d0;--pink:#ff8fb1}
@@ -290,7 +292,7 @@ function updateProgress(){
  $('scopeTitle').textContent=scope+' ('+view.total+')';$('scopePercent').textContent=view.pct+'% متقنة';$('scopeCounts').textContent=view.k+' متقنة · '+view.m+' تحتاج مراجعة · '+view.u+' غير مصنفة';paint(view,'scope');
  if($('known'))$('known').textContent='المتقنة: '+all.k;if($('missedCount'))$('missedCount').textContent='تحتاج مراجعة: '+all.m;
 }
-function render(direction){if($('extraExamples')){$('extraExamples').style.display='none';$('extraExamples').replaceChildren();$('examplesStatus').textContent='';}if($('myWordSentence'))$('myWordSentence').value='';if($('wordSentenceResult')){$('wordSentenceResult').style.display='none';$('wordSentenceResult').replaceChildren();}$('wordSentenceStatus').textContent='';if('speechSynthesis' in window)window.speechSynthesis.cancel();const cardEl=$('card');cardEl.classList.remove('show','flipping');$('hint').style.display='block';$('flip').textContent='إظهار الإجابة';cardEl.setAttribute('aria-expanded','false');if(!deck.length){$('word').textContent='لا توجد نتائج';$('meaning').textContent='';$('example').textContent='';$('translation').textContent='';$('counter').textContent='0 / 0';updateProgress();return}
+function render(direction){if(window.__pronReset)window.__pronReset();if($('extraExamples')){$('extraExamples').style.display='none';$('extraExamples').replaceChildren();$('examplesStatus').textContent='';}if($('myWordSentence'))$('myWordSentence').value='';if($('wordSentenceResult')){$('wordSentenceResult').style.display='none';$('wordSentenceResult').replaceChildren();}$('wordSentenceStatus').textContent='';if('speechSynthesis' in window)window.speechSynthesis.cancel();const cardEl=$('card');cardEl.classList.remove('show','flipping');$('hint').style.display='block';$('flip').textContent='إظهار الإجابة';cardEl.setAttribute('aria-expanded','false');if(!deck.length){$('word').textContent='لا توجد نتائج';$('meaning').textContent='';$('example').textContent='';$('translation').textContent='';$('counter').textContent='0 / 0';updateProgress();return}
 idx=(idx+deck.length)%deck.length;let c=deck[idx];const palette=chapterPalettes[c[4]]||['#62d6d0','#263354','#405078'];const card=$('card');card.style.setProperty('--chapter-accent',palette[0]);card.style.setProperty('--chapter-soft',palette[1]);card.style.setProperty('--chapter-border',palette[2]);$('word').textContent=c[0];$('meaning').textContent=c[1];$('example').textContent=c[2];$('translation').textContent=c[3];$('chapterTag').textContent=c[4];const mark=$('cardMark');if(known.has(c[0])){mark.className='card-mark known';mark.textContent='✓ متقنة';}else if(missed.has(c[0])){mark.className='card-mark missed';mark.textContent='↻ تحتاج مراجعة';}else{mark.className='card-mark unmarked';mark.textContent='';}$('counter').textContent=(idx+1)+' / '+deck.length;$('jumpSlider').max=deck.length;$('jumpSlider').value=idx+1;$('jumpValue').textContent=(idx+1)+' / '+deck.length;if($('jumpNumber')){$('jumpNumber').max=deck.length;$('jumpNumber').value=idx+1;}$('showKnown').textContent='الكلمات المتقنة ('+known.size+')';$('showMissed').textContent='تحتاج مراجعة ('+missed.size+')';$('showAll').textContent='عرض كل الكلمات ('+original.length+')';updateProgress();$('status').textContent='';if(direction){const card=$('card');card.classList.remove('nav-animate');void card.offsetWidth;card.classList.add('nav-animate');}}
 function getSpeakableHeadword(raw){
  // Remove grammatical articles and dictionary-only inflection notes before TTS.
@@ -303,36 +305,43 @@ function getSpeakableHeadword(raw){
  // Keep any article (der/die/das etc.) so it is pronounced with the headword.
  // Read common gender shorthand as a pronounceable feminine form.
  word=word.replace(/\/in\b/g,'in').replace(/\/innen\b/g,'innen');
+ word=word.replace(/\bjmdn\./gi,'jemanden').replace(/\bjmdm\./gi,'jemandem').replace(/\bjmd\./gi,'jemand').replace(/\bjdn\./gi,'jemanden').replace(/\bjdm\./gi,'jemandem').replace(/\betw\./gi,'etwas').replace(/\s+/g,' ').trim();
  return word;
 }
-// إدارة النطق بمهمة واحدة فقط: أي طلب جديد يلغي الطلب السابق قبل تشغيل النص المحدد.
-let activeSpeechTimer=null;
-let activeSpeechToken=0;
+// ===== النطق الصوتي (TTS): طلب واحد فقط في كل مرة، ومتوافق مع iPhone وAndroid =====
+let activeSpeechTimer=null,activeSpeechToken=0,voiceCache=[];
+const IS_IOS_TTS=/iphone|ipad|ipod/i.test(navigator.userAgent||'')||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const normLang=l=>String(l||'').replace('_','-').toLowerCase();
+function refreshVoices(){try{voiceCache=window.speechSynthesis.getVoices()||[];}catch(e){voiceCache=[];}return voiceCache;}
+if('speechSynthesis' in window){refreshVoices();try{speechSynthesis.addEventListener('voiceschanged',refreshVoices);}catch(e){speechSynthesis.onvoiceschanged=refreshVoices;}}
+function pickVoice(prefix,preferred){
+ const list=(voiceCache.length?voiceCache:refreshVoices()).filter(v=>normLang(v.lang).startsWith(prefix));
+ if(!list.length)return null;
+ const rank=v=>(normLang(v.lang)===preferred?4:0)+(/enhanced|premium|neural|natural|google|anna|helena|markus|katja|conrad/i.test(v.name)?2:0)+(v.localService?0:1);
+ return list.slice().sort((x,y)=>rank(y)-rank(x))[0];
+}
 function queueSingleSpeech(text,language){
- if(!('speechSynthesis' in window)){ $('status').textContent='المتصفح لا يدعم النطق الصوتي.'; return; }
+ const synth=window.speechSynthesis;
+ if(!synth||typeof SpeechSynthesisUtterance==='undefined'){$('status').textContent='المتصفح لا يدعم النطق الصوتي.';return;}
  const clean=String(text||'').trim();
  if(!clean)return;
  const token=++activeSpeechToken;
  if(activeSpeechTimer){clearTimeout(activeSpeechTimer);activeSpeechTimer=null;}
- window.speechSynthesis.cancel();
- // بعض متصفحات Android تحتاج مهلة قصيرة بعد cancel قبل speak حتى لا تعيد تشغيل طابور قديم.
- activeSpeechTimer=setTimeout(()=>{
-  activeSpeechTimer=null;
+ const de=language==='de-DE';
+ const go=()=>{
   if(token!==activeSpeechToken)return;
-  const utterance=new SpeechSynthesisUtterance(clean);
-  utterance.lang=language;utterance.rate=language==='de-DE'?0.88:0.9;
-  if(language==='de-DE'){
-   const voices=window.speechSynthesis.getVoices().filter(v=>v.lang&&v.lang.toLowerCase().startsWith('de'));
-   const voice=voices.find(v=>v.lang.toLowerCase()==='de-de')||voices[0];
-   if(voice){utterance.voice=voice;utterance.lang=voice.lang;}
-   utterance.onerror=()=>{$('status').textContent='تعذّر تشغيل الصوت. تأكد من توفر صوت ألماني على جهازك.';};
-  }else{
-   const voices=window.speechSynthesis.getVoices().filter(v=>v.lang&&v.lang.toLowerCase().startsWith('ar'));
-   const voice=voices.find(v=>v.lang.toLowerCase()==='ar-eg')||voices[0];
-   if(voice)utterance.voice=voice;
-  }
-  if(token===activeSpeechToken)window.speechSynthesis.speak(utterance);
- },80);
+  const u=new SpeechSynthesisUtterance(clean);
+  u.lang=language;u.rate=de?0.9:0.95;u.pitch=1;u.volume=1;
+  const v=pickVoice(de?'de':'ar',de?'de-de':'ar-eg');
+  if(v){u.voice=v;u.lang=v.lang;}
+  else if(de&&voiceCache.length&&!voiceCache.some(x=>normLang(x.lang).startsWith('de'))){$('status').textContent='لا يوجد صوت ألماني على جهازك. ثبّته من إعدادات النظام (Text-to-speech / الكلام).';}
+  u.onerror=ev=>{if(ev&&(ev.error==='canceled'||ev.error==='interrupted'))return;$('status').textContent='تعذّر تشغيل الصوت. تأكد من رفع مستوى الصوت وتوفر صوت ألماني على جهازك.';};
+  window.__lastUtterance=u; // يمنع حذف الكائن من الذاكرة قبل انتهاء النطق (مشكلة معروفة في Chrome)
+  try{if(synth.paused)synth.resume();synth.speak(u);}catch(e){}
+ };
+ // بدون طابور قديم: ننطق فورًا داخل ضغطة المستخدم (مطلوب في Safari). إن كان هناك نطق جارٍ نلغيه ثم ننتظر لحظة.
+ if(synth.speaking||synth.pending){synth.cancel();activeSpeechTimer=setTimeout(()=>{activeSpeechTimer=null;go();},IS_IOS_TTS?60:160);}
+ else go();
 }
 function speakGerman(text){queueSingleSpeech(text,'de-DE');}
 function speakArabic(text){queueSingleSpeech(text,'ar');}
@@ -1036,74 +1045,152 @@ const lev=(a,b)=>{const m=a.length,n=b.length;if(!m)return n;if(!n)return m;let 
 const norm=t=>String(t||'').toLowerCase().replace(/[.,!?;:"'„“”()\[\]/\-]/g,' ').replace(/\s+/g,' ').trim();
 const sim=(a,b)=>{a=norm(a);b=norm(b);const L=Math.max(a.length,b.length)||1;return 1-lev(a,b)/L;};
 
-// ===== 1) تمرين النطق =====
+// ===== 1) تمرين النطق (دقة أعلى) =====
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-let pronBtn=null,pronOut=null;
-if(SR&&$('speakWord')){
- pronBtn=document.createElement('button');pronBtn.type='button';pronBtn.className='btn pron-btn';pronBtn.textContent='🎙️ انطق الكلمة';
+const UA0=navigator.userAgent||'';
+const IOS0=/iphone|ipad|ipod/i.test(UA0)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const STANDALONE0=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+// تطبيع ألماني: ß→ss، ä/ö/ü→ae/oe/ue، حذف علامات الترقيم (يعمل على الكلمة المطلوبة وعلى ما سمعه المتصفح بنفس الطريقة)
+const deFold=t=>String(t||'').toLowerCase().replace(/ß/g,'ss').replace(/ä/g,'ae').replace(/ö/g,'oe').replace(/ü/g,'ue').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9\s]/g,' ').replace(/\s+/g,' ').trim();
+// Kölner Phonetik: ترميز صوتي للألمانية (Vater≈Fater، Quelle≈Kwelle)
+function koeln(word){
+ const w=deFold(word).replace(/\s/g,'');let out='';
+ for(let i=0;i<w.length;i++){
+  const c=w[i],p=w[i-1]||'',n=w[i+1]||'';let d='';
+  if('aeijouy'.includes(c))d='0';
+  else if(c==='h')d='';
+  else if(c==='b')d='1';
+  else if(c==='p')d=n==='h'?'3':'1';
+  else if(c==='d'||c==='t')d=(n&&'csz'.includes(n))?'8':'2';
+  else if('fvw'.includes(c))d='3';
+  else if(c==='g'||c==='k'||c==='q')d='4';
+  else if(c==='c')d=i===0?('ahkloqrux'.includes(n)&&n?'4':'8'):('szx'.slice(0,2).includes(p)&&p?'8':('ahkoqux'.includes(n)&&n?'4':'8'));
+  else if(c==='x')d='ckq'.includes(p)&&p?'8':'48';
+  else if(c==='l')d='5';
+  else if(c==='m'||c==='n')d='6';
+  else if(c==='r')d='7';
+  else if(c==='s'||c==='z')d='8';
+  out+=d;
+ }
+ out=out.replace(/(.)\1+/g,'$1');
+ return out?out[0]+out.slice(1).replace(/0/g,''):'';
+}
+const ratio=(a,b)=>{const L=Math.max(a.length,b.length);return L?1-lev(a,b)/L:1;};
+const wordScore=(h,t)=>{if(!h||!t)return 0;const c=ratio(h,t),ph=ratio(koeln(h)||'',koeln(t)||'');return Math.max(c,.6*c+.4*ph);};
+const SKIP=new Set(['der','die','das','den','dem','des','ein','eine','sich','etwas','jemand','jemanden','jemandem','jmd','jmdn','jmdm','jdn','jdm','etw']);
+function phraseScore(heard,target){
+ const H0=deFold(heard).split(' ').filter(Boolean),T0=deFold(target).split(' ').filter(Boolean);
+ let T=T0.filter(w=>!SKIP.has(w));if(!T.length)T=T0;
+ let H=H0.filter(w=>!SKIP.has(w));if(!H.length)H=H0;
+ if(!T.length||!H.length)return 0;
+ const used=new Set();let sum=0;
+ T.forEach(t=>{let best=0,bi=-1;H.forEach((h,i)=>{if(used.has(i))return;const s=wordScore(h,t);if(s>best){best=s;bi=i;}});if(bi>=0)used.add(bi);sum+=best;});
+ const extra=Math.max(0,H.length-T.length);
+ const byWord=(sum/T.length)*(1-Math.min(.3,extra*.1));
+ const whole=wordScore(H.join(''),T.join('')); // يغطي الكلمات المركّبة التي يقسّمها المتصفح (Arbeits platz)
+ return Math.max(byWord,whole);
+}
+window.__pronScore=phraseScore;
+let pronBtn=null,pronOut=null,rec=null,recTimer=null,micOK=false;
+const PRON_LABEL='🎙️ انطق الكلمة';
+function pronStopUI(){clearTimeout(recTimer);recTimer=null;if(pronBtn){pronBtn.classList.remove('listening');pronBtn.textContent=PRON_LABEL;}}
+// يُستدعى عند كل تغيير للبطاقة: يلغي الاستماع الجاري ويخفي نتيجة البطاقة السابقة
+window.__pronReset=()=>{if(rec){const r=rec;rec=null;try{r.onresult=r.onerror=r.onend=null;r.abort();}catch(_){}}pronStopUI();if(pronOut){pronOut.hidden=true;pronOut.replaceChildren();}};
+async function ensureMic(){
+ if(IOS0||micOK)return true; // على iOS يطلب Safari الإذن مباشرة مع التعرف على الصوت
+ try{if(navigator.permissions){const st=await navigator.permissions.query({name:'microphone'});if(st.state==='denied')return 'denied';if(st.state==='granted'){micOK=true;return true;}}}catch(_){}
+ if(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia){
+  try{const stream=await navigator.mediaDevices.getUserMedia({audio:true});stream.getTracks().forEach(t=>t.stop());micOK=true;return true;}
+  catch(e){return(e&&(e.name==='NotAllowedError'||e.name==='SecurityError'))?'denied':true;}
+ }
+ return true;
+}
+if($('speakWord')){
+ pronBtn=document.createElement('button');pronBtn.type='button';pronBtn.className='btn pron-btn';pronBtn.textContent=PRON_LABEL;
  $('speakWord').after(pronBtn);
  pronOut=document.createElement('div');pronOut.className='pron-result';pronOut.hidden=true;
  $('speakWord').parentNode.after(pronOut);
- let rec=null;
- pronBtn.addEventListener('click',e=>{
+ const show=(cls,msg,heard,target)=>{pronOut.className='pron-result '+cls;pronOut.replaceChildren();pronOut.append(msg);
+  if(target){const t=document.createElement('small');t.textContent='المطلوب: '+target;pronOut.appendChild(t);}
+  if(heard){const s=document.createElement('small');s.textContent='سمعت: «'+heard+'»';pronOut.appendChild(s);}
+  pronOut.hidden=false;};
+ const errMsg=ev=>{
+  const micHelp=IOS0?'فعّل الميكروفون لهذا الموقع (Safari ← الإعدادات)، وفعّل الإملاء: الإعدادات ← عام ← لوحة المفاتيح ← تفعيل الإملاء، وتأكد أن Siri مفعّل.':'اسمح للموقع باستخدام الميكروفون: اضغط أيقونة 🔒 بجانب عنوان الموقع ← الأذونات ← الميكروفون ← سماح، ثم أعد المحاولة.';
+  const m={'not-allowed':micHelp,'service-not-allowed':micHelp,'no-speech':'لم أسمع شيئًا. اقترب من الميكروفون وحاول مرة أخرى.','audio-capture':'لم يتم العثور على ميكروفون يعمل.','network':'التعرّف على الصوت يحتاج اتصالًا بالإنترنت.','language-not-supported':'لغة التعرّف الألمانية غير مدعومة في هذا المتصفح.'};
+  return m[ev.error]||'تعذّر التعرّف على الصوت، حاول مرة أخرى.';
+ };
+ pronBtn.addEventListener('click',async e=>{
   e.preventDefault();e.stopPropagation();
-  if(rec){try{rec.abort()}catch(_){}rec=null;pronBtn.classList.remove('listening');pronBtn.textContent='🎙️ انطق الكلمة';return;}
-  const raw=$('word').textContent,target=getSpeakableHeadword(raw),withArt=norm(raw.split(',')[0].replace(/\([^)]*\)/g,''));
+  if(rec){window.__pronReset();return;}
+  if(!SR){show('bad',STANDALONE0&&IOS0?'التعرّف على الصوت لا يعمل داخل التطبيق المثبّت على iPhone. افتح الموقع من Safari لاستخدام هذه الميزة.':'هذا المتصفح لا يدعم التعرّف على الصوت. استخدم Chrome على Android أو Safari على iPhone.');return;}
+  if(STANDALONE0&&IOS0){show('bad','التعرّف على الصوت لا يعمل داخل التطبيق المثبّت على iPhone. افتح الموقع من Safari لاستخدام هذه الميزة.');return;}
+  const raw=$('word').textContent,target=getSpeakableHeadword(raw);
   if(!target)return;
   if('speechSynthesis' in window)speechSynthesis.cancel();
-  rec=new SR();rec.lang='de-DE';rec.interimResults=false;rec.maxAlternatives=5;
+  const targets=[target,raw.split(',')[0].replace(/\([^)]*\)/g,' ')].filter(Boolean);
+  const r=new SR();rec=r;
+  r.lang='de-DE';r.interimResults=false;r.continuous=false;r.maxAlternatives=5;
   pronBtn.classList.add('listening');pronBtn.textContent='🎙️ أستمع إليك…';pronOut.hidden=true;
-  const show=(cls,msg,heard)=>{pronOut.className='pron-result '+cls;pronOut.innerHTML='';pronOut.append(msg);if(heard){const s=document.createElement('small');s.textContent='سمعت: «'+heard+'»';pronOut.appendChild(s);}pronOut.hidden=false;};
-  rec.onresult=ev=>{
-   const alts=[...ev.results[0]].map(a=>a.transcript.trim());
-   let best=0,heard=alts[0]||'';
-   const noArt=t=>norm(t).replace(/^(der|die|das)(\/(der|die|das))*\s+/,'');
-   const targets=[target,withArt,noArt(target),noArt(withArt)].filter(Boolean);
-   alts.forEach(a=>{[a,noArt(a)].forEach(h=>targets.forEach(t=>{const s=sim(h,t);if(s>best){best=s;heard=a;}}));});
-   if(best>=.92)show('good','✓ ممتاز! نطقك صحيح ('+Math.round(best*100)+'%)',heard);
-   else if(best>=.65)show('close','قريب جدًا، جرّب مرة أخرى ('+Math.round(best*100)+'%)',heard);
-   else show('bad','لم يتطابق النطق. استمع للكلمة ثم حاول مجددًا',heard);
+  r.onresult=ev=>{
+   if(rec!==r||$('word').textContent!==raw)return; // تجاهل أي نتيجة وصلت بعد الانتقال لبطاقة أخرى
+   const alts=[...(ev.results[0]||[])].map(a=>a.transcript.trim()).filter(Boolean);
+   if(!alts.length){show('bad','لم أسمع شيئًا، حاول مرة أخرى.');return;}
+   let best=0,heard=alts[0];
+   alts.forEach(a=>targets.forEach(t=>{const s=phraseScore(a,t);if(s>best){best=s;heard=a;}}));
+   const pct=Math.round(best*100);
+   if(best>=.85)show('good','✓ ممتاز! نطقك صحيح ('+pct+'%)',heard);
+   else if(best>=.65)show('close','قريب جدًا، جرّب مرة أخرى ('+pct+'%)',heard,target);
+   else show('bad','لم يتطابق النطق. استمع للكلمة ثم حاول مجددًا',heard,target);
   };
-  rec.onerror=ev=>{const m={'not-allowed':'اسمح للموقع باستخدام الميكروفون من إعدادات المتصفح.','service-not-allowed':'اسمح للموقع باستخدام الميكروفون من إعدادات المتصفح.','no-speech':'لم أسمع شيئًا، حاول مرة أخرى.','network':'التعرّف على الصوت يحتاج اتصالًا بالإنترنت.'};show('bad',m[ev.error]||'تعذّر التعرّف على الصوت، حاول مرة أخرى.');};
-  rec.onend=()=>{rec=null;pronBtn.classList.remove('listening');pronBtn.textContent='🎙️ انطق الكلمة';};
-  try{rec.start();}catch(err){rec=null;pronBtn.classList.remove('listening');pronBtn.textContent='🎙️ انطق الكلمة';}
+  r.onerror=ev=>{if(rec!==r||ev.error==='aborted')return;show('bad',errMsg(ev));};
+  r.onspeechend=()=>{try{r.stop();}catch(_){}};
+  r.onend=()=>{if(rec===r)rec=null;pronStopUI();};
+  if(!IOS0){
+   const ok=await ensureMic();
+   if(rec!==r)return; // أُلغي أثناء انتظار الإذن
+   if(ok==='denied'){rec=null;pronStopUI();show('bad',errMsg({error:'not-allowed'}));return;}
+  }
+  try{r.start();recTimer=setTimeout(()=>{try{r.stop();}catch(_){}} ,9000);}
+  catch(err){rec=null;pronStopUI();show('bad','تعذّر بدء الاستماع، حاول مرة أخرى.');}
  });
 }
 
 // ===== 2) تثبيت الموقع كتطبيق =====
 const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
-const toast=html=>{document.querySelector('.app-toast')?.remove();const t=document.createElement('div');t.className='app-toast';t.innerHTML=html;t.onclick=()=>t.remove();document.body.appendChild(t);setTimeout(()=>t.remove(),9000);};
+const toast=(html,ms)=>{document.querySelector('.app-toast')?.remove();const t=document.createElement('div');t.className='app-toast';t.innerHTML=html;t.onclick=()=>t.remove();document.body.appendChild(t);setTimeout(()=>t.remove(),ms||14000);};
 if(!standalone){
- const ib=document.createElement('button');ib.className='install-btn';ib.type='button';ib.textContent='📲 ثبّت التطبيق';ib.hidden=true;
+ // الزر يظهر دائمًا في كل المتصفحات؛ عند الضغط: تثبيت مباشر إن كان المتصفح يسمح، وإلا خطوات واضحة.
+ const ib=document.createElement('button');ib.className='install-btn';ib.type='button';ib.textContent='📲 ثبّت التطبيق';
  (document.querySelector('.top-side')||document.querySelector('.top')).prepend(ib);
- let deferred=null;
- addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;ib.hidden=false;});
+ let deferred=window.__deferredInstall||null;
+ addEventListener('pwa-ready',()=>{deferred=window.__deferredInstall;});
+ addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;window.__deferredInstall=e;});
  const ua=navigator.userAgent||'';
  const iOS=/iphone|ipad|ipod/i.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
  const android=/android/i.test(ua);
- const samsungBrowser=/SamsungBrowser/i.test(ua);
- // أظهر الزر على أندرويد حتى عندما لا يوفّر المتصفح نافذة تثبيت مباشرة.
- if(iOS||android)ib.hidden=false;
+ const samsung=/SamsungBrowser/i.test(ua);
+ const firefox=/firefox|fxios/i.test(ua);
+ const inApp=/FBAN|FBAV|Instagram|Line\/|Telegram|WhatsApp|Snapchat|MicroMessenger|TikTok|musical_ly|; wv\)/i.test(ua);
  ib.onclick=async()=>{
   if(deferred){
-   deferred.prompt();
-   const r=await deferred.userChoice.catch(()=>null);
-   if(r&&r.outcome==='accepted')ib.hidden=true;
-   deferred=null;
-   return;
+   try{deferred.prompt();const r=await deferred.userChoice;if(r&&r.outcome==='accepted')ib.hidden=true;}catch(_){}
+   deferred=null;window.__deferredInstall=null;return;
   }
+  if(inApp){toast('<b>هذا المتصفح الداخلي لا يدعم التثبيت.</b><br>افتح الرابط في <b>Chrome</b> (قائمة <b>⋮</b> ← «فتح في المتصفح») ثم اضغط الزر مرة أخرى.');return;}
   if(iOS){
-   toast('<b>تثبيت التطبيق على iPhone / iPad:</b><br>1) افتح الموقع في Safari.<br>2) اضغط زر المشاركة <b>⎋</b>.<br>3) اختر <b>«إضافة إلى الشاشة الرئيسية»</b> ثم اضغط «إضافة».');
-  }else if(android&&samsungBrowser){
-   toast('<b>تثبيت التطبيق على Samsung Internet:</b><br>1) اضغط قائمة المتصفح <b>☰</b>.<br>2) اختر <b>«إضافة الصفحة إلى»</b> ثم <b>«الشاشة الرئيسية»</b>، أو «تثبيت التطبيق» إذا ظهر.<br>3) أكّد الإضافة.');
+   toast('<b>تثبيت التطبيق على iPhone / iPad:</b><br>1) افتح الموقع في Safari.<br>2) اضغط زر المشاركة <b>⎋</b>.<br>3) اختر <b>«إضافة إلى الشاشة الرئيسية»</b> ثم «إضافة».');
+  }else if(android&&samsung){
+   toast('<b>تثبيت التطبيق على Samsung Internet:</b><br>1) اضغط القائمة <b>☰</b>.<br>2) اختر <b>«إضافة الصفحة إلى»</b> ← <b>«الشاشة الرئيسية»</b> (أو «تثبيت التطبيق» إن ظهر).<br>3) أكّد الإضافة.');
+  }else if(android&&firefox){
+   toast('<b>تثبيت التطبيق على Firefox:</b><br>1) اضغط القائمة <b>⋮</b>.<br>2) اختر <b>«تثبيت»</b> أو <b>«إضافة إلى الشاشة الرئيسية»</b>.<br>3) أكّد الإضافة.');
   }else if(android){
-   toast('<b>تثبيت التطبيق على Android:</b><br>1) افتح قائمة المتصفح <b>⋮</b> أعلى الشاشة.<br>2) اختر <b>«تثبيت التطبيق»</b> أو <b>«إضافة إلى الشاشة الرئيسية»</b>.<br>3) اضغط «تثبيت» أو «إضافة».<br><small>قد يختلف اسم الخيار حسب المتصفح. إذا لم يظهر، جرّب Google Chrome وحدّث الصفحة.</small>');
+   toast('<b>تثبيت التطبيق على Android:</b><br>1) اضغط القائمة <b>⋮</b> أعلى المتصفح.<br>2) اختر <b>«تثبيت التطبيق»</b> أو <b>«إضافة إلى الشاشة الرئيسية»</b>.<br>3) اضغط «تثبيت».<br><small>إذا لم يظهر الخيار: ألغِ وضع «موقع سطح المكتب»، حدّث الصفحة، أو جرّب Google Chrome.</small>');
   }else{
-   toast('<b>تثبيت التطبيق:</b><br>افتح قائمة المتصفح وابحث عن <b>«تثبيت التطبيق»</b> أو <b>«إضافة إلى الشاشة الرئيسية»</b>. قد لا تدعم بعض المتصفحات تثبيت تطبيقات الويب.');
+   toast('<b>تثبيت التطبيق:</b><br>في Chrome أو Edge اضغط أيقونة التثبيت <b>⊕</b> في شريط العنوان، أو القائمة ← <b>«تثبيت التطبيق»</b>.');
   }
  };
- addEventListener('appinstalled',()=>{ib.hidden=true;toast('✓ تم تثبيت التطبيق! تجده الآن على شاشتك الرئيسية.');});
+ addEventListener('appinstalled',()=>{ib.hidden=true;toast('✓ تم تثبيت التطبيق! تجده الآن على شاشتك الرئيسية.',9000);});
 }
 
 // ===== 3) مزامنة التقدم بين الأجهزة =====
