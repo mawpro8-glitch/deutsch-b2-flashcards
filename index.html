@@ -305,24 +305,37 @@ function getSpeakableHeadword(raw){
  word=word.replace(/\/in\b/g,'in').replace(/\/innen\b/g,'innen');
  return word;
 }
-function speakGerman(text){
+// إدارة النطق بمهمة واحدة فقط: أي طلب جديد يلغي الطلب السابق قبل تشغيل النص المحدد.
+let activeSpeechTimer=null;
+let activeSpeechToken=0;
+function queueSingleSpeech(text,language){
  if(!('speechSynthesis' in window)){ $('status').textContent='المتصفح لا يدعم النطق الصوتي.'; return; }
+ const clean=String(text||'').trim();
+ if(!clean)return;
+ const token=++activeSpeechToken;
+ if(activeSpeechTimer){clearTimeout(activeSpeechTimer);activeSpeechTimer=null;}
  window.speechSynthesis.cancel();
- const utterance=new SpeechSynthesisUtterance(text);
- utterance.lang='de-DE'; utterance.rate=0.88; utterance.pitch=1;
- const voices=window.speechSynthesis.getVoices().filter(v=>v.lang&&v.lang.toLowerCase().startsWith('de'));
- const germanVoice=voices.find(v=>v.lang.toLowerCase()==='de-de') || voices.find(v=>v.lang.toLowerCase().startsWith('de'));
- if(germanVoice){utterance.voice=germanVoice;utterance.lang=germanVoice.lang;}
- utterance.onerror=()=>{$('status').textContent='تعذّر تشغيل الصوت. تأكد من توفر صوت ألماني على جهازك.';};
- window.speechSynthesis.speak(utterance);
+ // بعض متصفحات Android تحتاج مهلة قصيرة بعد cancel قبل speak حتى لا تعيد تشغيل طابور قديم.
+ activeSpeechTimer=setTimeout(()=>{
+  activeSpeechTimer=null;
+  if(token!==activeSpeechToken)return;
+  const utterance=new SpeechSynthesisUtterance(clean);
+  utterance.lang=language;utterance.rate=language==='de-DE'?0.88:0.9;
+  if(language==='de-DE'){
+   const voices=window.speechSynthesis.getVoices().filter(v=>v.lang&&v.lang.toLowerCase().startsWith('de'));
+   const voice=voices.find(v=>v.lang.toLowerCase()==='de-de')||voices[0];
+   if(voice){utterance.voice=voice;utterance.lang=voice.lang;}
+   utterance.onerror=()=>{$('status').textContent='تعذّر تشغيل الصوت. تأكد من توفر صوت ألماني على جهازك.';};
+  }else{
+   const voices=window.speechSynthesis.getVoices().filter(v=>v.lang&&v.lang.toLowerCase().startsWith('ar'));
+   const voice=voices.find(v=>v.lang.toLowerCase()==='ar-eg')||voices[0];
+   if(voice)utterance.voice=voice;
+  }
+  if(token===activeSpeechToken)window.speechSynthesis.speak(utterance);
+ },80);
 }
-function speakArabic(text){
- if(!('speechSynthesis' in window)){ $('wordSentenceStatus').textContent='المتصفح لا يدعم النطق الصوتي.'; return; }
- window.speechSynthesis.cancel();const utterance=new SpeechSynthesisUtterance(text);utterance.lang='ar';utterance.rate=0.9;
- const voices=window.speechSynthesis.getVoices().filter(v=>v.lang&&v.lang.toLowerCase().startsWith('ar'));
- const voice=voices.find(v=>v.lang.toLowerCase()==='ar-eg')||voices.find(v=>v.lang.toLowerCase().startsWith('ar'));
- if(voice)utterance.voice=voice;window.speechSynthesis.speak(utterance);
-}
+function speakGerman(text){queueSingleSpeech(text,'de-DE');}
+function speakArabic(text){queueSingleSpeech(text,'ar');}
 $('speakWord').onclick=e=>{e.stopPropagation();const w=getSpeakableHeadword($('word').textContent);if(w)speakGerman(w);else $('status').textContent='لا توجد كلمة قابلة للنطق في هذه البطاقة.';};
 $('speakExample').onclick=e=>{e.stopPropagation();const ex=$('example').textContent.trim();if(ex)speakGerman(ex);};
 if('speechSynthesis' in window) window.speechSynthesis.getVoices();
@@ -1066,11 +1079,29 @@ if(!standalone){
  (document.querySelector('.top-side')||document.querySelector('.top')).prepend(ib);
  let deferred=null;
  addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;ib.hidden=false;});
- const iOS=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
- if(iOS)ib.hidden=false;
+ const ua=navigator.userAgent||'';
+ const iOS=/iphone|ipad|ipod/i.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+ const android=/android/i.test(ua);
+ const samsungBrowser=/SamsungBrowser/i.test(ua);
+ // أظهر الزر على أندرويد حتى عندما لا يوفّر المتصفح نافذة تثبيت مباشرة.
+ if(iOS||android)ib.hidden=false;
  ib.onclick=async()=>{
-  if(deferred){deferred.prompt();const r=await deferred.userChoice.catch(()=>null);if(r&&r.outcome==='accepted')ib.hidden=true;deferred=null;}
-  else if(iOS)toast('<b>لتثبيت التطبيق على iPhone / iPad:</b><br>اضغط زر المشاركة <b>⎋</b> في Safari، ثم اختر <b>«إضافة إلى الشاشة الرئيسية»</b>.');
+  if(deferred){
+   deferred.prompt();
+   const r=await deferred.userChoice.catch(()=>null);
+   if(r&&r.outcome==='accepted')ib.hidden=true;
+   deferred=null;
+   return;
+  }
+  if(iOS){
+   toast('<b>تثبيت التطبيق على iPhone / iPad:</b><br>1) افتح الموقع في Safari.<br>2) اضغط زر المشاركة <b>⎋</b>.<br>3) اختر <b>«إضافة إلى الشاشة الرئيسية»</b> ثم اضغط «إضافة».');
+  }else if(android&&samsungBrowser){
+   toast('<b>تثبيت التطبيق على Samsung Internet:</b><br>1) اضغط قائمة المتصفح <b>☰</b>.<br>2) اختر <b>«إضافة الصفحة إلى»</b> ثم <b>«الشاشة الرئيسية»</b>، أو «تثبيت التطبيق» إذا ظهر.<br>3) أكّد الإضافة.');
+  }else if(android){
+   toast('<b>تثبيت التطبيق على Android:</b><br>1) افتح قائمة المتصفح <b>⋮</b> أعلى الشاشة.<br>2) اختر <b>«تثبيت التطبيق»</b> أو <b>«إضافة إلى الشاشة الرئيسية»</b>.<br>3) اضغط «تثبيت» أو «إضافة».<br><small>قد يختلف اسم الخيار حسب المتصفح. إذا لم يظهر، جرّب Google Chrome وحدّث الصفحة.</small>');
+  }else{
+   toast('<b>تثبيت التطبيق:</b><br>افتح قائمة المتصفح وابحث عن <b>«تثبيت التطبيق»</b> أو <b>«إضافة إلى الشاشة الرئيسية»</b>. قد لا تدعم بعض المتصفحات تثبيت تطبيقات الويب.');
+  }
  };
  addEventListener('appinstalled',()=>{ib.hidden=true;toast('✓ تم تثبيت التطبيق! تجده الآن على شاشتك الرئيسية.');});
 }
@@ -1273,7 +1304,62 @@ if(panels.length){
  panels[0][0].before(tabs);tabs.after(host);
  const show=i=>{panels.forEach(([el],j)=>{el.hidden=j!==i;tabs.children[j].setAttribute('aria-selected',String(j===i));});};
  panels.forEach(([el,label],i)=>{host.appendChild(el);const b=document.createElement('button');b.className='btn';b.type='button';b.setAttribute('role','tab');b.textContent=label;b.onclick=()=>show(i);tabs.appendChild(b);});
- const hasKey=!!($('geminiApiKey')?.value||'').trim();show(hasKey?0:1);
+ const hasKey=!!($('geminiApiKey')?.value||'').trim();show(2);
+// دليل تفاعلي يظهر مرة واحدة، مع إمكانية فتحه لاحقًا من زر المساعدة.
+const TOUR_KEY='deutsch_b2_onboarding_v1';
+const tourStyle=document.createElement('style');
+tourStyle.textContent=`
+.onboard-backdrop{position:fixed;inset:0;z-index:9999;background:rgba(5,9,22,.82);backdrop-filter:blur(7px);display:grid;place-items:center;padding:16px}
+.onboard-card{width:min(560px,100%);max-height:min(90vh,760px);overflow:auto;background:linear-gradient(145deg,#202c50,#141b31);border:1px solid #7d83e8;border-radius:25px;padding:22px;box-shadow:0 22px 80px #000b,0 0 28px #7167e8aa;text-align:center;color:#f7f7fb}
+.onboard-top{display:flex;justify-content:space-between;align-items:center;color:#cbd4ef;font-size:13px}
+.onboard-count{background:#354365;border-radius:30px;padding:6px 12px}
+.onboard-icon{font-size:54px;margin:14px 0 5px}
+.onboard-card h2{font-size:25px;margin:8px 0 12px;color:#fff}
+.onboard-card p{line-height:1.9;color:#d8e0f4;margin:8px 0}
+.onboard-important{margin:16px 0;padding:14px;border:2px solid #f4c95d;border-radius:16px;background:#4b3c253b;color:#ffe19a;font-weight:800;line-height:1.9}
+.onboard-actions{display:flex;justify-content:space-between;gap:9px;flex-wrap:wrap;margin-top:20px}
+.onboard-actions button{border:1px solid #64749d;border-radius:13px;padding:10px 17px;background:#303d5d;color:white;font:inherit;font-weight:700;cursor:pointer}
+.onboard-actions .onboard-next{background:linear-gradient(110deg,#ffe6a0,#f4c95d);color:#18213a;border:0}
+.onboard-dots{display:flex;justify-content:center;gap:9px;margin:17px 0 2px}
+.onboard-dots i{width:9px;height:9px;border-radius:50%;background:#697493}
+.onboard-dots i.active{background:#f4c95d;box-shadow:0 0 10px #f4c95d}
+.onboard-help{margin:10px 0 0}
+@media(max-width:480px){.onboard-card{padding:17px}.onboard-card h2{font-size:21px}}
+`;
+document.head.appendChild(tourStyle);
+const tourSteps=[
+ {icon:'👋',title:'مرحبًا بك في Deutsch B2 · Flashcards',body:'هذا الدليل سيعرّفك بسرعة على إعداد الموقع واستخدامه. سنبدأ بالخطوة الأهم قبل استخدام ميزات الذكاء الاصطناعي.',important:'أول خطوة وأهم خطوة: إضافة مفتاح Gemini API 🔑'},
+ {icon:'🔑',title:'أضف مفتاح Gemini أولًا',body:'افتح إعدادات Gemini، والصق المفتاح في الخانة المخصصة، ثم اضغط «حفظ على هذا الجهاز». ستجد داخل الإعدادات رابطًا يشرح كيفية إنشاء المفتاح من Google AI Studio.',important:'بدون المفتاح لن تعمل ميزات Gemini مثل شرح الكلمات، توليد الأمثلة، وتصحيح الجمل والاختبارات الذكية.'},
+ {icon:'🧠',title:'كيف تستخدم ميزات الذكاء الاصطناعي؟',body:'بعد حفظ المفتاح، ارجع إلى البطاقات واستعمل أزرار Gemini الموجودة داخل أقسام التدريب. يمكنك طلب شرح أو مثال أو تصحيح جملة بحسب الأداة المتاحة.',important:'المفتاح يُحفظ في متصفحك على هذا الجهاز فقط. لا تشاركه مع أحد ولا تستخدم جهازًا عامًا.'},
+ {icon:'🎯',title:'أنت جاهز للبدء!',body:'تعلّم الكلمات، اقلب البطاقات، سجّل الكلمات المتقنة، وراجع الكلمات التي تحتاج إلى تدريب. يمكنك العودة إلى هذا الدليل في أي وقت من زر «دليل الاستخدام».',important:'ابدأ بإعداد Gemini الآن، ثم استمتع بالتعلّم!'}
+];
+let tourIndex=0;
+function openOnboarding(){
+ const old=document.querySelector('.onboard-backdrop');if(old)old.remove();
+ const overlay=document.createElement('div');overlay.className='onboard-backdrop';overlay.setAttribute('role','dialog');overlay.setAttribute('aria-modal','true');overlay.setAttribute('aria-label','دليل الاستخدام');
+ overlay.innerHTML='<div class="onboard-card"><div class="onboard-top"><span class="onboard-count"></span><button type="button" class="onboard-close" aria-label="إغلاق الدليل" style="background:none;border:0;color:white;font-size:25px;cursor:pointer">×</button></div><div class="onboard-icon"></div><h2></h2><p></p><div class="onboard-important"></div><div class="onboard-dots"><i></i><i></i><i></i><i></i></div><div class="onboard-actions"><button type="button" class="onboard-skip">تخطي الدليل</button><div style="display:flex;gap:8px"><button type="button" class="onboard-prev">السابق</button><button type="button" class="onboard-next">التالي ←</button></div></div></div>';
+ document.body.appendChild(overlay);
+ const $t=s=>overlay.querySelector(s);
+ function paint(){
+  const s=tourSteps[tourIndex];$t('.onboard-count').textContent=(tourIndex+1)+' / '+tourSteps.length;
+  $t('.onboard-icon').textContent=s.icon;$t('h2').textContent=s.title;$t('p').textContent=s.body;$t('.onboard-important').textContent=s.important;
+  overlay.querySelectorAll('.onboard-dots i').forEach((d,i)=>d.classList.toggle('active',i===tourIndex));
+  $t('.onboard-prev').style.visibility=tourIndex===0?'hidden':'visible';
+  $t('.onboard-next').textContent=tourIndex===tourSteps.length-1?'ابدأ الآن ✓':'التالي ←';
+  if(tourIndex===1){show(2);$('geminiApiKey')?.scrollIntoView({block:'nearest',behavior:'smooth'});}
+ }
+ const finish=()=>{try{localStorage.setItem(TOUR_KEY,'1');}catch(e){}overlay.remove();show(2);};
+ $t('.onboard-close').onclick=finish;$t('.onboard-skip').onclick=finish;
+ $t('.onboard-prev').onclick=()=>{tourIndex=Math.max(0,tourIndex-1);paint();};
+ $t('.onboard-next').onclick=()=>{if(tourIndex===tourSteps.length-1){finish();return;}tourIndex++;paint();};
+ overlay.addEventListener('click',e=>{if(e.target===overlay)finish();});
+ paint();
+}
+const help=document.createElement('button');help.type='button';help.className='btn onboard-help';help.textContent='❔ دليل الاستخدام';
+q('.panel-tabs')?.before(help);help.onclick=()=>{tourIndex=0;openOnboarding();};
+let onboardingSeen=false;try{onboardingSeen=localStorage.getItem(TOUR_KEY)==='1';}catch(e){}
+if(!onboardingSeen){tourIndex=0;openOnboarding();}
+
 }
 // تحديث الحلقة والتبويبات مع كل بطاقة
 const _r=render;render=function(){const r=_r.apply(this,arguments);markTabs();paintRing();return r;};render();
