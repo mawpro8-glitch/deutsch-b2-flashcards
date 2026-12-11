@@ -65,6 +65,9 @@ h1{font-size:clamp(25px,5vw,38px);margin:4px 0}
 @media(max-width:520px){.announcement-badge{font-size:13px;padding:0 11px}.announcement-item{font-size:14px}}
 @media(prefers-reduced-motion:reduce){.announcement-pulse:after{animation:none}}
 @keyframes announcement-scroll{from{transform:translate3d(-50%,0,0)}to{transform:translate3d(0,0,0)}}
+.active-visitors{width:max-content;max-width:calc(100% - 40px);margin:-5px auto 14px;padding:7px 12px;display:flex;align-items:center;gap:7px;border:1px solid rgba(98,214,208,.28);border-radius:999px;background:rgba(27,35,64,.72);color:#d9f7f1;font-size:12px;font-weight:700;box-shadow:0 4px 14px rgba(0,0,0,.12)}
+.active-visitors[hidden]{display:none!important}
+.active-visitors-dot{width:7px;height:7px;border-radius:50%;background:#43d6a6;box-shadow:0 0 8px rgba(67,214,166,.65);flex:0 0 auto}
 .community-panel{background:var(--panel);border:1px solid rgba(255,255,255,.10);border-radius:16px;padding:15px;margin:12px 0 18px}
 .community-panel h2{font-size:20px;margin:0 0 7px}.community-muted{color:var(--muted);font-size:13px;margin:0 0 12px}
 .community-form{display:grid;grid-template-columns:1fr 1fr;gap:9px}
@@ -110,6 +113,7 @@ select,input{background:linear-gradient(180deg,rgba(255,255,255,.12),rgba(255,25
 <div class="top"><div><h1 class="brand-title" dir="ltr"><span class="brand-de">Deutsch</span> <span class="brand-b2">B2</span> <span class="brand-word">Wortschatz</span></h1><div class="sub">بطاقات تفاعلية · الكلمة، المعنى، المثال وترجمته</div></div><div class="top-side"><span class="pill">Dr Deutsch · B2</span><svg class="de-map" viewBox="-4 -4 100 128" aria-hidden="true"><defs><clipPath id="deClip"><path d="M27.5,3.0 L39.9,4.5 L49.4,10.5 L51.3,16.5 L62.7,13.5 L73.2,7.5 L80.8,18.0 L82.6,27.0 L79.8,34.5 L84.5,37.5 L85.5,52.5 L88.4,60.0 L81.7,63.0 L69.3,70.5 L60.8,72.0 L64.6,79.5 L69.3,87.0 L77.0,94.5 L69.3,102.0 L67.5,111.0 L69.3,114.0 L61.7,111.0 L51.3,115.5 L42.7,117.0 L37.0,114.0 L27.5,111.0 L18.0,112.5 L17.1,106.5 L23.7,91.5 L6.7,84.0 L3.8,75.0 L4.8,64.5 L1.9,61.5 L4.8,52.5 L10.4,48.0 L12.3,40.5 L12.3,27.0 L15.2,21.0 L21.8,22.5 L27.5,18.0 L30.4,16.5Z"/></clipPath><linearGradient id="deShine" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/></linearGradient></defs><g clip-path="url(#deClip)"><rect x="0" y="0" width="92" height="40" fill="#1c1c22"/><rect x="0" y="40" width="92" height="40" fill="#dd0000"/><rect x="0" y="80" width="92" height="40" fill="#ffce00"/><rect width="92" height="120" fill="url(#deShine)"/></g><path d="M27.5,3.0 L39.9,4.5 L49.4,10.5 L51.3,16.5 L62.7,13.5 L73.2,7.5 L80.8,18.0 L82.6,27.0 L79.8,34.5 L84.5,37.5 L85.5,52.5 L88.4,60.0 L81.7,63.0 L69.3,70.5 L60.8,72.0 L64.6,79.5 L69.3,87.0 L77.0,94.5 L69.3,102.0 L67.5,111.0 L69.3,114.0 L61.7,111.0 L51.3,115.5 L42.7,117.0 L37.0,114.0 L27.5,111.0 L18.0,112.5 L17.1,106.5 L23.7,91.5 L6.7,84.0 L3.8,75.0 L4.8,64.5 L1.9,61.5 L4.8,52.5 L10.4,48.0 L12.3,40.5 L12.3,27.0 L15.2,21.0 L21.8,22.5 L27.5,18.0 L30.4,16.5Z" fill="none" stroke="#f4c95d" stroke-opacity=".75" stroke-width="1.6" stroke-linejoin="round"/></svg></div></div>
 <div class="reminder" role="note" aria-label="تذكير بالدعاء والصلاة على النبي"><div>🤲 ادعوا لي ولوالدي وللمسلمين، ولكم بالمثل.</div><div>ﷺ اللهم صلِّ وسلم وبارك على نبينا محمد ﷺ</div></div>
 <div id="announcementTicker" class="announcement-ticker is-loading" aria-label="آخر أخبار وتحديثات الموقع" aria-live="polite" title="اضغط لإيقاف الشريط أو تشغيله"><div class="announcement-badge"><span class="announcement-pulse"></span>آخر الأخبار</div><div class="announcement-viewport"><div id="announcementTrack" class="announcement-track"></div></div></div>
+<div id="activeVisitors" class="active-visitors" aria-live="polite" hidden><span class="active-visitors-dot"></span><span id="activeVisitorsCount">1</span><span>مستخدم نشط الآن</span></div>
 
 <div class="tools"><input id="search" placeholder="ابحث بالألمانية أو بالعربية أو بكلمة قريبة من المعنى…"><select id="chapter"><option value="">كل الفصول</option></select><button class="btn" id="shuffle">خلط بطاقات هذا الفصل ↻</button><button class="btn" id="restoreOrder">↶ إرجاع الترتيب الأصلي</button></div>
 <div class="tools" style="align-items:center"><label for="shuffleFrom">خلط من رقم</label><input id="shuffleFrom" type="number" min="1" value="1" inputmode="numeric" style="width:82px;min-width:82px;flex:0 0 82px"><label for="shuffleTo">إلى رقم</label><input id="shuffleTo" type="number" min="1" value="20" inputmode="numeric" style="width:82px;min-width:82px;flex:0 0 82px"><button class="btn" id="shuffleRange">خلط النطاق المحدد ↻</button></div>
@@ -587,6 +591,49 @@ async function communityRequest(path,{method='GET',body=null,token=null,prefer=n
  if(!response.ok)throw new Error(data?.message||data?.hint||data?.error_description||('HTTP '+response.status));return data;
 }
 function communityDate(value){try{return new Date(value).toLocaleString('ar-EG',{dateStyle:'medium',timeStyle:'short'})}catch(e){return ''}}
+
+// Active visitors: anonymous heartbeat rows; stale sessions expire after 90 seconds.
+const ACTIVE_VISITOR_KEY='deutsch_b2_active_visitor_v1';
+const ACTIVE_VISITOR_TTL_SECONDS=90;
+const ACTIVE_VISITOR_REFRESH_MS=25000;
+let activeVisitorId='';
+try{
+ activeVisitorId=localStorage.getItem(ACTIVE_VISITOR_KEY)||'';
+ if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(activeVisitorId))activeVisitorId='';
+ if(!activeVisitorId){
+  activeVisitorId=crypto.randomUUID();
+  localStorage.setItem(ACTIVE_VISITOR_KEY,activeVisitorId);
+ }
+}catch(e){activeVisitorId=crypto.randomUUID()}
+async function refreshActiveVisitors(){
+ const now=new Date();
+ const cutoff=new Date(now.getTime()-ACTIVE_VISITOR_TTL_SECONDS*1000).toISOString();
+ try{
+  await communityRequest('active_visitors?on_conflict=visitor_id',{
+   method:'POST',
+   body:{visitor_id:activeVisitorId,last_seen:now.toISOString()},
+   prefer:'resolution=merge-duplicates,return=minimal'
+  });
+  const rows=await communityRequest('active_visitors?select=visitor_id&last_seen=gt.'+encodeURIComponent(cutoff));
+  const count=Array.isArray(rows)?rows.length:0;
+  const wrap=document.getElementById('activeVisitors');
+  if(count>0){
+   document.getElementById('activeVisitorsCount').textContent=String(count);
+   wrap.hidden=false;
+  }else{
+   wrap.hidden=true;
+  }
+ }catch(err){
+  // Keep the feature unobtrusive if its Supabase table/policies are not configured.
+  document.getElementById('activeVisitors').hidden=true;
+  console.warn('Active visitors counter:',err.message);
+ }
+}
+refreshActiveVisitors();
+setInterval(refreshActiveVisitors,ACTIVE_VISITOR_REFRESH_MS);
+window.addEventListener('focus',refreshActiveVisitors);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshActiveVisitors()});
+
 function communityEl(tag,cls,text){const el=document.createElement(tag);if(cls)el.className=cls;if(text!==undefined)el.textContent=text;return el}
 let tickerMessages=[],tickerLastWidth=0;
 function buildAnnouncementTicker(messages){
