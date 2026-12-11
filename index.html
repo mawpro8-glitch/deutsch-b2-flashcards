@@ -1092,10 +1092,29 @@ function phraseScore(heard,target){
 }
 window.__pronScore=phraseScore;
 let pronBtn=null,pronOut=null,rec=null,recTimer=null,micOK=false;
+let fallbackRecording=null,fallbackToken=0,fallbackStarting=false;
 const PRON_LABEL='🎙️ انطق الكلمة';
-function pronStopUI(){clearTimeout(recTimer);recTimer=null;if(pronBtn){pronBtn.classList.remove('listening');pronBtn.textContent=PRON_LABEL;}}
-// يُستدعى عند كل تغيير للبطاقة: يلغي الاستماع الجاري ويخفي نتيجة البطاقة السابقة
-window.__pronReset=()=>{if(rec){const r=rec;rec=null;try{r.onresult=r.onerror=r.onend=null;r.abort();}catch(_){}}pronStopUI();if(pronOut){pronOut.hidden=true;pronOut.replaceChildren();}};
+function pronStopUI(){clearTimeout(recTimer);recTimer=null;if(pronBtn){pronBtn.disabled=false;pronBtn.classList.remove('listening');pronBtn.textContent=PRON_LABEL;}}
+function stopFallbackRecording(cancelled=false){
+ const session=fallbackRecording;if(!session)return;
+ if(cancelled)session.cancelled=true;
+ clearTimeout(session.timer);
+ try{if(session.recorder.state!=='inactive')session.recorder.stop();}catch(_){}
+ if(cancelled){
+  session.stream.getTracks().forEach(t=>{try{t.stop();}catch(_){}});
+  if(fallbackRecording===session)fallbackRecording=null;
+ }
+}
+function finishFallbackRecording(){stopFallbackRecording(false);}
+// يُستدعى عند كل تغيير للبطاقة: يلغي أي تسجيل أو تعرف جارٍ ويخفي نتيجة البطاقة السابقة.
+window.__pronReset=()=>{
+ fallbackToken++;
+ fallbackStarting=false;
+ stopFallbackRecording(true);
+ if(rec){const r=rec;rec=null;try{r.onresult=r.onerror=r.onend=null;r.abort();}catch(_){}}
+ pronStopUI();
+ if(pronOut){pronOut.hidden=true;pronOut.replaceChildren();}
+};
 async function ensureMic(){
  if(IOS0||micOK)return true; // على iOS يطلب Safari الإذن مباشرة مع التعرف على الصوت
  try{if(navigator.permissions){const st=await navigator.permissions.query({name:'microphone'});if(st.state==='denied')return 'denied';if(st.state==='granted'){micOK=true;return true;}}}catch(_){}
@@ -1119,13 +1138,113 @@ if($('speakWord')){
   const m={'not-allowed':micHelp,'service-not-allowed':micHelp,'no-speech':'لم أسمع شيئًا. اقترب من الميكروفون وحاول مرة أخرى.','audio-capture':'لم يتم العثور على ميكروفون يعمل.','network':'التعرّف على الصوت يحتاج اتصالًا بالإنترنت.','language-not-supported':'لغة التعرّف الألمانية غير مدعومة في هذا المتصفح.'};
   return m[ev.error]||'تعذّر التعرّف على الصوت، حاول مرة أخرى.';
  };
+ // Safari وFirefox وبعض المتصفحات لا توفر SpeechRecognition أصلًا.
+ // نسجل الصوت عبر MediaRecorder ثم نطلب من Gemini تفريغ الألمانية المسموعة فقط.
+ async function transcribeWithGemini(audioBlob,mimeType){
+  let key=$('geminiApiKey')?.value.trim()||'';
+  if(!key){try{key=localStorage.getItem('deutsch_b2_gemini_api_key_v1')||'';}catch(_){}}
+  if(!key)throw new Error('أضف Gemini API Key من إعدادات Gemini أولًا لاستخدام النطق في هذا المتصفح.');
+  const base64=await new Promise((resolve,reject)=>{
+   const reader=new FileReader();
+   reader.onload=()=>{const value=String(reader.result||'');const comma=value.indexOf(',');if(comma<0)reject(new Error('تعذّر تجهيز التسجيل الصوتي.'));else resolve(value.slice(comma+1));};
+   reader.onerror=()=>reject(new Error('تعذّر قراءة التسجيل الصوتي.'));
+   reader.readAsDataURL(audioBlob);
+  });
+  const mime=(mimeType||audioBlob.type||'audio/mp4').split(';')[0]||'audio/mp4';
+  const prompt='Transcribe the attached audio in German. Write only the German words that are clearly audible. Do not guess, autocomplete, correct, or infer a word from context. If speech is unclear or absent, return an empty response. Return only the transcription, without quotation marks or explanation.';
+  const controller=new AbortController();
+  const timer=setTimeout(()=>controller.abort(),45000);
+  try{
+   const response=await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent',{
+    method:'POST',
+    headers:{'Content-Type':'application/json','x-goog-api-key':key},
+    body:JSON.stringify({contents:[{parts:[{text:prompt},{inline_data:{mime_type:mime,data:base64}}]}],generationConfig:{temperature:0,maxOutputTokens:100}}),
+    signal:controller.signal
+   });
+   const data=await response.json().catch(()=>({}));
+   if(!response.ok)throw new Error(data?.error?.message||('Gemini HTTP '+response.status));
+   return (data?.candidates?.[0]?.content?.parts||[]).map(p=>p.text||'').join(' ').trim().replace(/^["'“„«]+|["'”»]+$/g,'').trim();
+  }finally{clearTimeout(timer);}
+ }
+ async function startFallbackRecording(raw,target,show){
+  if(fallbackStarting||fallbackRecording)return;
+  if(!window.isSecureContext||!navigator.mediaDevices?.getUserMedia||typeof MediaRecorder==='undefined'){
+   show('bad','هذا المتصفح لا يتيح تسجيل الصوت من الصفحة. افتح الموقع عبر HTTPS في Safari أو Chrome محدّث، واسمح بالميكروفون.');
+   return;
+  }
+  let key=$('geminiApiKey')?.value.trim()||'';
+  if(!key){try{key=localStorage.getItem('deutsch_b2_gemini_api_key_v1')||'';}catch(_){}}
+  if(!key){show('bad','أضف Gemini API Key من إعدادات Gemini أولًا. يستخدم هذا المتصفح Gemini لتحويل التسجيل إلى نص.');return;}
+  const token=++fallbackToken;
+  fallbackStarting=true;
+  pronBtn.disabled=true;pronBtn.textContent='⏳ جارٍ فتح الميكروفون…';
+  let stream=null;
+  try{
+   stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
+   if(token!==fallbackToken||$('word').textContent!==raw){stream.getTracks().forEach(t=>t.stop());return;}
+   const preferred=IOS0
+    ?['audio/mp4','audio/mp4;codecs=mp4a.40.2','audio/aac','audio/webm;codecs=opus','audio/webm']
+    :['audio/webm;codecs=opus','audio/webm','audio/mp4','audio/aac'];
+   const mime=preferred.find(t=>MediaRecorder.isTypeSupported?.(t));
+   const recorder=mime?new MediaRecorder(stream,{mimeType:mime}):new MediaRecorder(stream);
+   const session={recorder,stream,chunks:[],raw,target,token,timer:null,cancelled:false};
+   fallbackRecording=session;
+   recorder.ondataavailable=ev=>{if(ev.data&&ev.data.size)session.chunks.push(ev.data);};
+   recorder.onerror=()=>{session.failed=true;};
+   recorder.onstop=async()=>{
+    clearTimeout(session.timer);
+    session.stream.getTracks().forEach(t=>{try{t.stop();}catch(_){}});
+    if(fallbackRecording===session)fallbackRecording=null;
+    pronStopUI();
+    if(session.cancelled||session.token!==fallbackToken||$('word').textContent!==raw)return;
+    if(session.failed){show('bad','حدث خطأ أثناء تسجيل الصوت. أعد المحاولة وتأكد من السماح بالميكروفون.');return;}
+    const blob=new Blob(session.chunks,{type:recorder.mimeType||mime||'audio/mp4'});
+    if(blob.size<700){show('bad','التسجيل قصير جدًا أو لم يصل صوت واضح. اضغط وحاول النطق مرة أخرى.');return;}
+    show('close','تم التسجيل. جارٍ تحليل النطق باللغة الألمانية…');
+    try{
+     const heard=await transcribeWithGemini(blob,recorder.mimeType||mime||blob.type);
+     if(session.token!==fallbackToken||$('word').textContent!==raw)return;
+     if(!heard){show('bad','لم أتمكن من سماع كلمة ألمانية واضحة. اقترب من الميكروفون وحاول مجددًا.', '',target);return;}
+     const targets=[target,raw.split(',')[0].replace(/\([^)]*\)/g,' ')].filter(Boolean);
+     let best=0;targets.forEach(t=>{best=Math.max(best,phraseScore(heard,t));});
+     const pct=Math.round(best*100);
+     if(best>=.85)show('good','✓ ممتاز! التفريغ الصوتي يطابق الكلمة ('+pct+'%)',heard);
+     else if(best>=.65)show('close','قريب جدًا، جرّب مرة أخرى ('+pct+'%)',heard,target);
+     else show('bad','لم يتطابق التفريغ مع الكلمة المطلوبة. استمع إليها ثم حاول مجددًا',heard,target);
+    }catch(err){
+     if(session.token!==fallbackToken||$('word').textContent!==raw)return;
+     const msg=err?.name==='AbortError'?'انتهت مهلة تحليل التسجيل. حاول مرة أخرى.':(err?.message||'تعذّر تحليل التسجيل.');
+     show('bad',msg);
+    }
+   };
+   recorder.start(250);
+   fallbackStarting=false;
+   pronBtn.disabled=false;pronBtn.classList.add('listening');pronBtn.textContent='⏹ إنهاء التسجيل';
+   show('close','تحدث الآن بالألمانية، ثم اضغط «إنهاء التسجيل». سيُرسل التسجيل القصير إلى Gemini باستخدام مفتاحك المحفوظ لتحويله إلى نص.');
+   session.timer=setTimeout(()=>finishFallbackRecording(),7500);
+  }catch(err){
+   if(stream)stream.getTracks().forEach(t=>{try{t.stop();}catch(_){}});
+   if(token===fallbackToken){
+    pronStopUI();
+    const msg=err?.name==='NotAllowedError'||err?.name==='SecurityError'
+     ?'لم تسمح للصفحة باستخدام الميكروفون. فعّل إذن الميكروفون للموقع من إعدادات Safari أو المتصفح.'
+     :err?.name==='NotFoundError'?'لم يتم العثور على ميكروفون متاح على هذا الجهاز.':(err?.message||'تعذّر تشغيل الميكروفون.');
+    show('bad',msg);
+   }
+  }finally{
+   if(token===fallbackToken)fallbackStarting=false;
+   if(token===fallbackToken&&!fallbackRecording)pronStopUI();
+  }
+ }
  pronBtn.addEventListener('click',async e=>{
   e.preventDefault();e.stopPropagation();
+  if(fallbackStarting)return;
+  if(fallbackRecording){finishFallbackRecording();return;}
   if(rec){window.__pronReset();return;}
-  if(!SR){show('bad',STANDALONE0&&IOS0?'التعرّف على الصوت لا يعمل داخل التطبيق المثبّت على iPhone. افتح الموقع من Safari لاستخدام هذه الميزة.':'هذا المتصفح لا يدعم التعرّف على الصوت. استخدم Chrome على Android أو Safari على iPhone.');return;}
-  if(STANDALONE0&&IOS0){show('bad','التعرّف على الصوت لا يعمل داخل التطبيق المثبّت على iPhone. افتح الموقع من Safari لاستخدام هذه الميزة.');return;}
   const raw=$('word').textContent,target=getSpeakableHeadword(raw);
   if(!target)return;
+  // نعتمد التسجيل + Gemini في iPhone/iPad والمتصفحات التي لا توفر SpeechRecognition.
+  if(IOS0||!SR){await startFallbackRecording(raw,target,show);return;}
   if('speechSynthesis' in window)speechSynthesis.cancel();
   const targets=[target,raw.split(',')[0].replace(/\([^)]*\)/g,' ')].filter(Boolean);
   const r=new SR();rec=r;
@@ -1349,6 +1468,22 @@ paintSync();if(code)syncNow();
 .reveal.in{opacity:1;transform:none}
 .de-map{transition:transform .1s linear}
 @media(prefers-reduced-motion:reduce){.reveal{opacity:1;transform:none;transition:none}#overallKnownBar:after,.cel-emoji{animation:none}}
+</style>
+<style id="header-scroll-polish">
+/* توزيع عناصر شريط العنوان على عرض الحاوية بدل تكدسها وترك مساحة فارغة */
+.top{width:100%;align-items:center;gap:18px}
+.top-side{flex:1 1 540px;min-width:0;display:flex;align-items:center;justify-content:space-between;gap:clamp(8px,1.5vw,18px)}
+.top-side>*{flex:0 1 auto}
+@media(max-width:760px){
+ .top{align-items:flex-start}
+ .top-side{flex:1 1 100%;width:100%;justify-content:space-between;flex-wrap:wrap;row-gap:10px}
+}
+/* تمرير ناعم ومتوافق مع Safari/iOS */
+html{scroll-behavior:smooth;scroll-padding-top:18px;-webkit-overflow-scrolling:touch}
+body{-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain}
+.reveal{transform:translate3d(0,14px,0) scale(.995);transition:opacity .42s ease,transform .42s cubic-bezier(.22,.75,.25,1);will-change:opacity,transform}
+.reveal.in{will-change:auto}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.reveal{transform:none;transition:none;will-change:auto}}
 </style>
 <script id="ui-layout-js">
 (()=>{
