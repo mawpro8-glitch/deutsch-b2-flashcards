@@ -360,9 +360,19 @@ function markCurrent(kind){
  persistMarks(word);
  const message=kind==='known'?'تم تسجيل الكلمة ضمن الكلمات المتقنة ✓':'تمت إضافة الكلمة إلى قائمة المراجعة ✓';
  if(listMode!=='all'){
-  const oldIndex=idx;filter();idx=Math.min(oldIndex,Math.max(0,deck.length-1));render();
+  const oldIndex=idx;filter();idx=Math.min(oldIndex,Math.max(0,deck.length-1));
+  // إذا بقيت الكلمة في نفس القائمة (مثلاً علّمتها «متقنة» داخل قائمة المتقنة) انتقل للبطاقة التالية
+  if(deck.length&&deck[oldIndex]&&deck[oldIndex][0]===word)idx=(oldIndex+1)%deck.length;
+  render();
  }else{idx=(idx+1)%deck.length;render();}
+ keepCardInView();
  $('status').textContent=message;
+}
+// بعد التعليم تتقلّص الصفحة فيقفز المتصفح لآخرها؛ نُرجع البطاقة الجديدة إلى مكانها فورًا
+function keepCardInView(){
+ const c=$('card');if(!c)return;
+ const top=c.getBoundingClientRect().top;
+ if(top<8||top>innerHeight*.6)window.scrollBy(0,top-12);
 }
 function clearCurrentMark(){
  if(!deck.length)return;
@@ -509,7 +519,7 @@ $('checkWordSentence').onclick=async(e)=>{
   const ar=document.createElement('div');ar.className='result-ar';ar.textContent=result.translation||'';
   const arAudio=document.createElement('button');arAudio.type='button';arAudio.className='sound-btn';arAudio.textContent='🔊 استمع للترجمة العربية';arAudio.addEventListener('click',ev=>{ev.stopPropagation();if(result.translation)speakArabic(result.translation);});audioRow.appendChild(arAudio);
   const note=document.createElement('div');note.className='result-note';note.textContent=result.explanation||'تمت مراجعة الجملة وتحسين صياغتها.';
-  const heading=document.createElement('div');heading.className='label';heading.textContent='الجملة المصححة والأكثر طبيعية';out.append(heading,de,audioRow,ar,note);out.style.display='block';status.textContent='تمت مراجعة الجملة';
+  const heading=document.createElement('div');heading.className='label';heading.textContent='الجملة المصححة والأكثر طبيعية';out.append(heading,de,audioRow,ar,note);out.style.display='block';status.textContent='تمت مراجعة الجملة';$('myWordSentence').value='';
  }catch(err){status.textContent='تعذّر تصحيح الجملة: '+err.message;}
  finally{btn.disabled=false;btn.textContent='✨ صحّح الجملة وحسّنها';}
 };
@@ -1644,6 +1654,6 @@ html.is-scrolling .active-visitors.is-live .active-visitors-dot{animation-play-s
 </style>
 <script id="perf-fix-js">
 (()=>{const r=document.documentElement;let t=0;
-addEventListener('scroll',()=>{if(!r.classList.contains('is-scrolling'))r.classList.add('is-scrolling');clearTimeout(t);t=setTimeout(()=>r.classList.remove('is-scrolling'),150);},{passive:true,capture:true});})();
+addEventListener('scroll',()=>{if(!r.classList.contains('is-scrolling'))r.classList.add('is-scrolling');clearTimeout(t);t=setTimeout(()=>r.classList.remove('is-scrolling'),90);},{passive:true,capture:true});})();
 </script>
 </body></html>
