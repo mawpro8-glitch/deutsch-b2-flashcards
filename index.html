@@ -487,10 +487,29 @@ function parseGeminiJSON(raw){let t=raw.trim().replace(/^```(?:json)?\s*/i,'').r
 
 // أدوات Gemini المشتركة للأمثلة والاختبارات
 async function callGeminiJSON(prompt,maxTokens=1800,temperature=0.35){
- const key=$('geminiApiKey').value.trim();if(!key)throw new Error('أدخل Gemini API Key أولًا في إعدادات Gemini.');
- const r=await sentenceFetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},body:JSON.stringify({contents:[{parts:[{text:prompt}]}],generationConfig:{temperature,maxOutputTokens:maxTokens,responseMimeType:'application/json'}})},50000);
- const data=await r.json().catch(()=>({}));if(!r.ok)throw new Error(data?.error?.message||('HTTP '+r.status));
- const raw=extractGeminiText(data);if(!raw)throw new Error('لم يُرجع Gemini نتيجة.');return parseGeminiJSON(raw);
+  const key=$('geminiApiKey').value.trim();if(!key)throw new Error('أدخل Gemini API Key أولًا في إعدادات Gemini.');
+  // عند ضغط الطلبات (503/429) جرّب نموذجًا بديلًا بدل الفشل مباشرة
+  const models=['gemini-3.5-flash-lite','gemini-3.1-flash-lite','gemini-2.5-flash-lite'];
+  let firstErr=null,busyErr=false;
+  for(let m=0;m<models.length;m++){
+    try{
+      const r=await sentenceFetch('https://generativelanguage.googleapis.com/v1beta/models/'+models[m]+':generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},body:JSON.stringify({contents:[{parts:[{text:prompt}]}],generationConfig:{temperature,maxOutputTokens:maxTokens,responseMimeType:'application/json'}})},50000);
+      const data=await r.json().catch(()=>({}));
+      if(!r.ok){
+        const msg=data?.error?.message||('HTTP '+r.status);
+        const err=new Error(msg);err.status=r.status;
+        if([429,500,503,504].includes(r.status)||/high demand|overloaded|unavailable/i.test(msg)){busyErr=true;err.retry=true;}
+        else if(r.status===404&&m>0){err.retry=true;}
+        throw err;
+      }
+      const raw=extractGeminiText(data);if(!raw)throw new Error('لم يُرجع Gemini نتيجة.');return parseGeminiJSON(raw);
+    }catch(e){
+      if(!firstErr)firstErr=e;
+      if(e&&e.retry&&m<models.length-1){await new Promise(res=>setTimeout(res,700));continue;}
+      if(e&&e.retry&&busyErr)throw new Error('Gemini مشغول حاليًا بسبب ضغط الطلبات عند Google. أعد المحاولة بعد لحظات.');
+      throw (e&&e.retry&&m>0&&firstErr)?firstErr:e;
+    }
+  }
 }
 $('moreExamples').onclick=async(e)=>{
  e.stopPropagation();const btn=$('moreExamples'),status=$('examplesStatus'),out=$('extraExamples'),c=deck[idx];if(!c)return;
@@ -1651,6 +1670,8 @@ html.is-scrolling .announcement-pulse:after,
 html.is-scrolling .active-visitors.is-live .active-visitors-dot{animation-play-state:paused!important}
 /* لا ترسم مشاركات المجتمع خارج الشاشة */
 .community-post{content-visibility:auto;contain-intrinsic-size:auto 110px}
+/* منع نافذة بحث جوجل (Touch to Search) عند الضغط المطوّل على أزرار وعناوين الاختبار؛ نصوص الإجابات والتصحيحات تبقى قابلة للتحديد */
+.batch-quiz-head,.batch-quiz-item .btn,.batch-quiz-item .label{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
 </style>
 <script id="perf-fix-js">
 (()=>{const r=document.documentElement;let t=0;
