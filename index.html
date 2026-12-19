@@ -583,7 +583,7 @@ function renderBatchQuiz(){
   const wordFeedback=document.createElement('div');wordFeedback.className='batch-quiz-feedback';wordFeedback.id='batchWordFeedback'+i;
   const sentenceLabel=document.createElement('label');sentenceLabel.className='label';sentenceLabel.textContent='مثال من إنشائك (اختياري)';
   const sentenceInput=document.createElement('textarea');sentenceInput.id='batchSentence'+i;sentenceInput.placeholder='Schreibe einen eigenen deutschen Beispielsatz…';sentenceInput.dir='ltr';
-  const sentenceBtn=document.createElement('button');sentenceBtn.type='button';sentenceBtn.className='btn';sentenceBtn.textContent='تحقق من المثال (+1)';sentenceBtn.disabled=true;
+  const sentenceBtn=document.createElement('button');sentenceBtn.type='button';sentenceBtn.className='btn';sentenceBtn.textContent='تحقق من المثال (+1)';sentenceBtn.id='batchSentenceBtn'+i;sentenceBtn.disabled=true;
   const sentenceFeedback=document.createElement('div');sentenceFeedback.className='batch-quiz-feedback';sentenceFeedback.id='batchSentenceFeedback'+i;
   wordBtn.addEventListener('click',()=>checkBatchWord(i,wordBtn));
   sentenceBtn.addEventListener('click',()=>checkBatchSentence(i,sentenceBtn));
@@ -601,8 +601,8 @@ async function checkBatchWord(i,btn){
    :`أنت مدرس ألمانية B2. قيّم هل الكلمة الألمانية التي كتبها المتعلم تطابق المعنى العربي. اقبل اختلافات الإملاء البسيطة والصيغ المعجمية الصحيحة، ولا تقبل كلمة مختلفة. المعنى العربي: ${q.meaning}. الكلمة المستهدفة: ${q.word}. إجابة المتعلم: ${answer}. أعد JSON فقط: {"correct":true,"feedback":"سبب مختصر بالعربية","model_answer":"الكلمة الصحيحة"}.`;
   const result=await callGeminiJSON(prompt,500,0.05);q.wordCorrect=result.correct===true;q.wordChecked=true;q.points=q.wordCorrect?1:0;
   feedback.textContent=(q.wordCorrect?'✓ الكلمة صحيحة. حصلت على نقطة. ':'✗ الكلمة غير صحيحة. لا توجد نقاط لهذا السؤال. ')+(result.feedback||'')+'\nالإجابة النموذجية: '+(result.model_answer|| (quizDirection==='de-ar'?q.meaning:q.word));
-  if(q.wordCorrect){$('batchSentence'+i).disabled=false;$('batchSentence'+i).placeholder='اكتب جملة تستخدم '+q.word+'…';$('batchSentence'+i).focus();$('batchSentence'+i).nextElementSibling.disabled=false;}
-  else{$('batchSentence'+i).disabled=true;$('batchSentence'+i).nextElementSibling.disabled=true;$('batchSentenceFeedback'+i).textContent='لن تُحتسب نقاط المثال لأن إجابة الكلمة غير صحيحة.';}
+  if(q.wordCorrect){$('batchSentence'+i).disabled=false;$('batchSentence'+i).placeholder='اكتب جملة تستخدم '+q.word+'…';$('batchSentence'+i).focus();$('batchSentenceBtn'+i).disabled=false;}
+  else{$('batchSentence'+i).disabled=true;$('batchSentenceBtn'+i).disabled=true;$('batchSentenceFeedback'+i).textContent='لن تُحتسب نقاط المثال لأن إجابة الكلمة غير صحيحة.';}
   btn.textContent='تم التحقق';updateBatchScore();
  }catch(err){feedback.textContent='تعذّر التحقق: '+err.message;btn.disabled=false;btn.textContent='أعد التحقق من الكلمة';}
 }
@@ -610,8 +610,8 @@ async function checkBatchSentence(i,btn){
  const q=quizItems[i],sentence=$('batchSentence'+i).value.trim(),feedback=$('batchSentenceFeedback'+i);if(q.sentenceChecked)return;if(!q.wordChecked||!q.wordCorrect){feedback.textContent='تحقق من الكلمة أولًا وتأكد أنها صحيحة.';return;}if(!sentence){feedback.textContent='اترك المثال فارغًا إذا لا تريد نقطة إضافية، أو اكتب جملة أولًا.';return;}
  btn.disabled=true;btn.textContent='Gemini يراجع المثال…';feedback.textContent='جارٍ فحص صحة الجملة واستخدام المفردة…';
  try{
-  const prompt=`أنت مدرس ألمانية B2. قيّم جملة المتعلم من حيث: 1) صحة القواعد والإملاء، 2) طبيعية التعبير، 3) استخدام الكلمة المستهدفة استخدامًا صحيحًا وملائمًا للمعنى. لا تشترط أن تكون الجملة معقدة؛ الجملة البسيطة الصحيحة والطبيعية تستحق صحيح. اقبل تصريف الكلمة أو تغيرها حسب الحالة النحوية إذا كان صحيحًا. الكلمة المستهدفة: ${q.word}. معناها: ${q.meaning}. جملة المتعلم: ${sentence}. أعد JSON فقط: {"correct":true,"feedback":"تغذية راجعة موجزة بالعربية","corrected":"الجملة المصححة إن وُجد خطأ، وإلا الجملة كما هي"}. اجعل correct=true فقط إذا كانت الجملة صحيحة وطبيعية وتستخدم المفردة بمعناها المناسب.`;
-  const result=await callGeminiJSON(prompt,700,0.05);q.sentenceCorrect=result.correct===true;q.sentenceChecked=true;if(q.sentenceCorrect)q.points=2;
+  const prompt=`أنت مدرس ألمانية B2. قيّم جملة المتعلم من حيث: 1) صحة القواعد والإملاء، 2) طبيعية التعبير، 3) استخدام الكلمة المستهدفة استخدامًا صحيحًا وملائمًا للمعنى. لا تشترط أن تكون الجملة معقدة؛ الجملة البسيطة الصحيحة والطبيعية تستحق صحيح. اقبل تصريف الكلمة أو تغيرها حسب الحالة النحوية إذا كان صحيحًا. الكلمة المستهدفة: ${q.word}. معناها: ${q.meaning}. جملة المتعلم: ${sentence}. أعد JSON فقط: {"correct":true,"feedback":"تغذية راجعة موجزة بالعربية","corrected":"الجملة المصححة إن وُجد خطأ، وإلا الجملة كما هي"}. اجعل correct=true فقط إذا كانت الجملة صحيحة وطبيعية وتستخدم المفردة بمعناها المناسب. اجعل feedback جملتين قصيرتين كحد أقصى.`;
+  let result;try{result=await callGeminiJSON(prompt,1600,0.05);}catch(e1){if(/API Key/i.test(e1.message))throw e1;feedback.textContent='جارٍ إعادة المحاولة…';result=await callGeminiJSON(prompt,1600,0.05);}q.sentenceCorrect=result.correct===true;q.sentenceChecked=true;if(q.sentenceCorrect)q.points=2;
   feedback.textContent=(q.sentenceCorrect?'✓ المثال صحيح وطبيعي. حصلت على نقطتك الإضافية. ':'✗ المثال يحتاج إلى تصحيح؛ تبقى لك نقطة الكلمة فقط. ')+(result.feedback||'')+(result.corrected?'\nالصياغة المقترحة: '+result.corrected:'');
   btn.textContent='تم التحقق';updateBatchScore();
  }catch(err){feedback.textContent='تعذّر التحقق: '+err.message;btn.disabled=false;btn.textContent='أعد التحقق من المثال (+1)';}
